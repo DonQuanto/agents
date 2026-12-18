@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Install a checkout into the XDG data directory."""
+import hashlib
+import json
+import os
+import runpy
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+
+ASSETS = ("bin", "framework", "roles", "skills", "domains", "docs", "README.md", "LICENSE", "todo.md")
+COMMANDS = ("build-subagent-prompt", "sync-agent-skills")
+MANIFEST = ".install-manifest.json"
+
+
+def inventory(directory):
+    files = {}
+    for path in directory.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink in framework assets: {path}")
+        if path.is_file() and path != directory / MANIFEST:
+            files[str(path.relative_to(directory))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return files
+
+
+def verify_installation(installed):
+    if not os.path.lexists(installed):
+        return
+    if installed.is_symlink() or not installed.is_dir():
+        raise ValueError(f"Conflicting framework path: {installed}")
+    manifest = installed / MANIFEST
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError(f"Framework directory is not managed by this installer: {installed}")
+    recorded = json.loads(manifest.read_text(encoding="utf-8"))
+    if not isinstance(recorded, dict) or recorded.get("version") != 1 or not isinstance(recorded.get("files"), dict):
+        raise ValueError(f"Invalid installation manifest: {manifest}")
+    actual = inventory(installed)
+    if actual != recorded["files"]:
+        changed = sorted(name for name in actual.keys() | recorded["files"].keys()
+                         if actual.get(name) != recorded["files"].get(name))
+        raise ValueError("Modified or untracked installed framework files: " + ", ".join(changed))
+
+
+def deploy(source, installed):
+    installed.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".framework-stage-", dir=installed.parent))
+    backup = None
+    try:
+        for name in ASSETS:
+            original = source / name
+            if original.is_symlink():
+                raise ValueError(f"Unexpected symlink in framework assets: {original}")
+            if original.is_dir():
+                inventory(original)
+                shutil.copytree(original, stage / name, ignore=shutil.ignore_patterns("__pycache__"))
+            else:
+                shutil.copy2(original, stage / name)
+        for name in COMMANDS:
+            (stage / "bin" / name).chmod(0o755)
+        (stage / MANIFEST).write_text(
+            json.dumps({"version": 1, "files": inventory(stage)}, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8")
+        verify_installation(installed)
+        if installed.exists():
+            backup = Path(tempfile.mkdtemp(prefix=".framework-old-", dir=installed.parent))
+            backup.rmdir()
+            installed.rename(backup)
+        try:
+            stage.rename(installed)
+        except BaseException:
+            if backup is not None:
+                backup.rename(installed)
+            raise
+        if backup is not None:
+            shutil.rmtree(backup)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+
+
+def install():
+    source = Path(__file__).resolve().parents[1]
+    sync = runpy.run_path(str(source / "bin/sync-agent-skills"))
+    home, config, installed, state = sync["locations"]()
+    if source == installed.resolve():
+        raise ValueError("Run install.sh from the development checkout, not the installed framework.")
+    with sync["mutation_lock"](state):
+        verify_installation(installed)
+        desired = sync["desired_links"](home, config, source)
+        desired = {path: str(installed / Path(target).relative_to(source))
+                   if Path(target) == source / "skills" or Path(target).parent == source / "skills" else target
+                   for path, target in desired.items()}
+        if any(not sync["allowed_destination"](Path(path), home) for path in desired):
+            raise ValueError("A skill name uses a reserved discovery path.")
+        owned = sync["read_ownership"](state / "skill-links.json", home)
+        sync["plan_sync"](desired, owned)
+        for name in COMMANDS:
+            entry = home / ".local/bin" / name
+            if os.path.lexists(entry) and not sync["matching_link"](entry, str(installed / "bin" / name)):
+                raise ValueError(f"Conflicting command entry point: {entry}")
+        deploy(source, installed)
+        (config / "policies").mkdir(parents=True, exist_ok=True)
+        for name in COMMANDS:
+            entry = home / ".local/bin" / name
+            entry.parent.mkdir(parents=True, exist_ok=True)
+            if not os.path.lexists(entry):
+                entry.symlink_to(installed / "bin" / name)
+        sync["reconcile_links"](home, config, installed, state)
+        for relative in (".codex/AGENTS.md", ".claude/CLAUDE.md", ".pi/agent/AGENTS.md"):
+            path = home / relative
+            target = installed / "framework/AGENTS.md"
+            if os.path.lexists(path):
+                if sync["matching_link"](path, str(target)):
+                    continue
+                print(f"Preserved personal startup instructions: {path}")
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(target)
+        print(f"Installed framework: {installed}")
+
+
+def main():
+    try:
+        install()
+    except (OSError, ValueError) as error:
+        print(f"Cannot install framework: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

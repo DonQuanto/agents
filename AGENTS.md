@@ -1,0 +1,62 @@
+# Shared agent framework: project context
+
+## Purpose and scope
+
+This project supplies shared instructions and local tooling for Codex,
+Claude Code, and Pi. Harnesses own model execution, tools, permissions,
+and worker launching. The framework supplies roles, domain profiles,
+orchestration skills, validated worker briefs, installation, and skill sync.
+
+The current release target is v0.1.0. Its scope is shared instructions,
+local installation, validated worker prompts, and one verified Codex
+delegation workflow. Cross-harness execution and memory integration remain
+future work; distinguish agreed design from implemented behavior.
+
+## Canonical documentation
+
+- [README](README.md): setup, commands, layout, and harness verification.
+- [Context and memory principles](docs/context-and-memory.md): philosophy,
+  ownership, and agent lifecycle.
+- [Filesystem layout](docs/filesystem-layout.md): the XDG directory contract.
+- [Implementation plan](docs/implementation-plan.md): implementation gaps,
+  work details, and unresolved decisions.
+- [To-do list](todo.md): release checklist and future work index.
+
+Keep enduring decisions in design documents and execution details in the
+plan and to-do list. Update canonical documents rather than duplicating
+their contents here. Read the documents relevant to the assigned change.
+
+## Configuration and project boundaries
+
+Read applicable user policies under `$XDG_CONFIG_HOME/agents/policies`,
+defaulting to `~/.config/agents/policies`. Ignore relative XDG values and
+use defaults. Personal policies and custom skills stay outside this checkout.
+
+Framework assets install to `$XDG_DATA_HOME/agents/framework`, defaulting
+to `~/.local/share/agents/framework`. There is no framework-path setting.
+Use scripting languages and the Python standard library for current tools;
+compiled-language migration and binary distribution are deferred.
+
+This file describes work on this project. `framework/AGENTS.md` contains
+the generic startup instructions installed into harness environments.
+Keep project-specific guidance out of those shared startup instructions.
+
+## Development workflow
+
+Work in the checkout. Installed commands and skill links use a separate
+deployed copy. Run relevant checks from the checkout root:
+
+```sh
+python3 -B -m unittest discover -s tests -v
+bash -n install.sh
+```
+
+Deploy changes with `./install.sh`; repeat installation updates owned
+framework assets while preserving personal configuration and state.
+Use `sync-agent-skills --dry-run` to inspect discovery changes and
+`sync-agent-skills` to apply them. Installation and sync follow applicable
+user policies and harness permissions.
+
+Memory and cleanup are currently design commitments. Human-created agents
+will resume from state; all delegated workers, including child orchestrators,
+will be ephemeral and use cache. Do not claim these mechanisms are implemented.

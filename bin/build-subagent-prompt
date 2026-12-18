@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+
+NAME_PATTERN = r"[a-z][a-z0-9-]*"
+
+
+def xdg_directory(variable, default):
+    value = os.environ.get(variable)
+    path = Path(value) if value else default
+    return path if path.is_absolute() else default
+
+
+def framework_directory():
+    return xdg_directory(
+        "XDG_DATA_HOME", Path.home() / ".local/share"
+    ) / "agents/framework"
+
+ROLE_SCHEMAS = {
+    "orchestrator": (
+        ("objective", "scope", "deliverable", "domains"),
+        ("background", "scratch_path"),
+    ),
+    "scout": (
+        ("question", "scope", "deliverable"),
+        ("decision", "background", "evidence_requirements",
+         "stopping_condition", "scratch_path"),
+    ),
+    "coder": (
+        ("change", "scope", "acceptance_criteria"),
+        ("background", "approved_diff", "verification_commands", "scratch_path"),
+    ),
+    "reviewer": (
+        ("artifact", "requirements", "review_scope"),
+        ("known_risks", "verification_results", "scratch_path"),
+    ),
+}
+
+FIELD_LABELS = {
+    "objective": "Objective",
+    "domains": "Domains",
+    "allowed_actions": "Allowed actions",
+    "question": "Question",
+    "scope": "Scope and constraints",
+    "deliverable": "Expected handoff",
+    "decision": "Decision this informs",
+    "background": "Background",
+    "evidence_requirements": "Evidence requirements",
+    "stopping_condition": "Stopping condition",
+    "scratch_path": "Scratch path",
+    "change": "Requested change",
+    "acceptance_criteria": "Acceptance criteria",
+    "approved_diff": "Approved diff reference",
+    "verification_commands": "Verification commands",
+    "artifact": "Artifact to review",
+    "requirements": "Requirements",
+    "review_scope": "Review scope",
+    "known_risks": "Known risks",
+    "verification_results": "Verification results",
+}
+
+
+def build_prompt(request):
+    if not isinstance(request, dict):
+        raise ValueError("Expected a JSON object with role and brief fields.")
+
+    if set(request) != {"role", "brief"}:
+        raise ValueError("Expected exactly two fields: role and brief.")
+
+    role = request["role"]
+    if not isinstance(role, str) or not re.fullmatch(NAME_PATTERN, role):
+        raise ValueError("Role must be a lowercase name such as scout.")
+    if role not in ROLE_SCHEMAS:
+        raise ValueError(f"No brief schema registered for role: {role}")
+    required_fields, optional_fields = ROLE_SCHEMAS[role]
+    required_fields += ("allowed_actions",)
+
+    brief = request["brief"]
+    if not isinstance(brief, dict):
+        raise ValueError("Brief must be a JSON object.")
+
+    fields = required_fields + optional_fields
+    unknown = brief.keys() - set(fields)
+    if unknown:
+        raise ValueError(f"Unknown brief fields: {', '.join(sorted(unknown))}")
+
+    for field in required_fields:
+        if field not in brief:
+            raise ValueError(f"Missing required brief field: {field}")
+
+    for field, value in brief.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Brief field {field} must be a nonempty string.")
+
+    if role == "orchestrator":
+        message = "Brief field domains must be a JSON-encoded array of domain names."
+        try:
+            domains = json.loads(brief["domains"])
+        except json.JSONDecodeError as error:
+            raise ValueError(message) from error
+        if not isinstance(domains, list) or any(
+            not isinstance(name, str) or not re.fullmatch(NAME_PATTERN, name)
+            for name in domains
+        ):
+            raise ValueError(message)
+
+    roles_dir = (framework_directory() / "roles").resolve()
+    role_path = (roles_dir / f"{role}.md").resolve()
+    if role_path.parent != roles_dir or not role_path.is_file():
+        raise ValueError(f"Unknown role: {role}")
+
+    role_text = role_path.read_text(encoding="utf-8").strip()
+    if not role_text:
+        raise ValueError(f"Role file is empty: {role}")
+
+    sections = [
+        role_text,
+        "## Delegated authority",
+        "Stay within the allowed actions in this assignment and follow harness "
+        "requirements. If an action falls outside the assignment or its authority "
+        "is unclear, pause that action and report it to the orchestrator.",
+        "## Assignment from the parent",
+    ]
+    sections.extend(
+        f"### {FIELD_LABELS[field]}\n\n{brief[field].strip()}"
+        for field in fields
+        if field in brief
+    )
+    return "\n\n".join(sections)
+
+
+def main():
+    try:
+        prompt = build_prompt(json.load(sys.stdin))
+    except (ValueError, OSError) as error:
+        print(f"Cannot build subagent prompt: {error}", file=sys.stderr)
+        return 1
+
+    print(prompt)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

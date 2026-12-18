@@ -1,0 +1,196 @@
+#!/usr/bin/env python3
+"""Synchronize harness discovery links without owning the skill contents."""
+import argparse
+import fcntl
+import json
+import os
+import sys
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+
+def xdg_directory(variable, default):
+    value = os.environ.get(variable)
+    path = Path(value) if value else default
+    return path if path.is_absolute() else default
+
+
+def locations():
+    home = Path.home()
+    config = xdg_directory("XDG_CONFIG_HOME", home / ".config") / "agents"
+    if config.is_symlink():
+        raise ValueError(f"Configuration must be a real directory: {config}")
+    framework = xdg_directory("XDG_DATA_HOME", home / ".local/share") / "agents/framework"
+    state = xdg_directory("XDG_STATE_HOME", home / ".local/state") / "agents"
+    return home, config, framework, state
+
+
+def desired_links(home, config, framework):
+    shared = framework / "skills"
+    personal = config / "skills"
+    if not shared.is_dir():
+        raise ValueError(f"Framework skills directory is missing: {shared}")
+    if os.path.lexists(personal) and not personal.is_dir():
+        raise ValueError(f"Personal skills path is not a directory: {personal}")
+    skills = {}
+    for directory in (shared, personal):
+        if not directory.exists():
+            continue
+        for child in sorted(directory.iterdir()):
+            if not (child / "SKILL.md").is_file():
+                continue
+            if child.name in skills:
+                raise ValueError(f"Conflicting personal and framework skill: {child.name}")
+            skills[child.name] = str(child)
+    links = {str(home / ".claude/skills" / name): target
+             for name, target in skills.items()}
+    for prefix in (".codex/skills", ".pi/agent/skills"):
+        links[str(home / prefix / "framework")] = str(shared)
+        links[str(home / prefix / "personal")] = str(personal)
+    return links
+
+
+def allowed_destination(path, home):
+    if not path.is_absolute():
+        return False
+    if path.parent == home / ".claude/skills":
+        return path.name not in (".", "..", "synced")
+    return (path.parent in (home / ".codex/skills", home / ".pi/agent/skills")
+            and path.name in ("framework", "personal"))
+
+
+def read_ownership(path, home):
+    if not os.path.lexists(path):
+        return {}
+    if path.is_symlink():
+        raise ValueError(f"Ownership manifest must be a regular file: {path}")
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict) or value.get("version") != 1 or not isinstance(value.get("links"), dict):
+        raise ValueError(f"Invalid ownership manifest: {path}")
+    links = value["links"]
+    for destination, target in links.items():
+        if (not allowed_destination(Path(destination), home)
+                or not isinstance(target, str) or not Path(target).is_absolute()):
+            raise ValueError(f"Invalid managed link: {destination}")
+    return links
+
+
+def matching_link(path, target):
+    return path.is_symlink() and os.readlink(path) == target
+
+
+def plan_sync(desired, owned):
+    actions = []
+    conflicts = []
+    next_owned = {}
+    for destination, target in sorted(desired.items()):
+        path = Path(destination)
+        previous = owned.get(destination)
+        if not os.path.lexists(path):
+            actions.append(("add", destination, target))
+            next_owned[destination] = target
+        elif matching_link(path, target):
+            if previous == target:
+                next_owned[destination] = target
+        elif previous is not None and matching_link(path, previous):
+            actions.append(("update", destination, target))
+            next_owned[destination] = target
+        else:
+            conflicts.append(destination)
+    for destination, target in sorted(owned.items()):
+        if destination not in desired:
+            if matching_link(Path(destination), target):
+                actions.append(("remove", destination, target))
+            elif os.path.lexists(destination):
+                actions.append(("preserve", destination, target))
+    if conflicts:
+        raise ValueError("Conflicting discovery paths (no links changed): " + ", ".join(conflicts))
+    return actions, next_owned
+
+
+def save_ownership(path, links):
+    descriptor, name = tempfile.mkstemp(prefix=".skill-links-", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            json.dump({"version": 1, "links": links}, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+        temporary.replace(path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+@contextmanager
+def mutation_lock(state):
+    state.mkdir(parents=True, exist_ok=True)
+    lock = state / "skill-links.lock"
+    if lock.is_symlink():
+        raise ValueError(f"Sync lock must be a regular file: {lock}")
+    with lock.open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        yield
+
+
+def reconcile_links(home, config, framework, state, dry_run=False):
+    desired = desired_links(home, config, framework)
+    if any(not allowed_destination(Path(path), home) for path in desired):
+        raise ValueError("A skill name uses a reserved discovery path.")
+    manifest = state / "skill-links.json"
+
+    owned = read_ownership(manifest, home)
+    actions, next_owned = plan_sync(desired, owned)
+    for action, destination, target in actions:
+        print(f"{action}: {destination} -> {target}")
+    if dry_run:
+        print("Dry run: no files changed.")
+        return
+    (config / "skills").mkdir(parents=True, exist_ok=True)
+    for action, destination, target in actions:
+        path = Path(destination)
+        if action == "preserve":
+            continue
+        # Check again before changing a path in case another application
+        # changed it after planning.
+        if action == "add":
+            path.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            if not matching_link(path, owned[destination]):
+                raise ValueError(f"Discovery link changed during sync: {path}")
+            path.unlink()
+        if action == "remove":
+            del owned[destination]
+        else:
+            path.symlink_to(target, target_is_directory=True)
+            owned[destination] = target
+        # Record successful mutations before attempting the next one.
+        save_ownership(manifest, owned)
+    if next_owned != owned or not manifest.exists():
+        save_ownership(manifest, next_owned)
+    print("Skill links synchronized.")
+
+
+def sync(dry_run):
+    paths = locations()
+    if dry_run:
+        reconcile_links(*paths, dry_run=True)
+    else:
+        with mutation_lock(paths[-1]):
+            reconcile_links(*paths)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="show planned changes without writing files")
+    args = parser.parse_args()
+    try:
+        sync(args.dry_run)
+    except (OSError, ValueError) as error:
+        print(f"Cannot sync skills: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
