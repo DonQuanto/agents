@@ -79,7 +79,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TESTED_COMMIT: ${{ needs.package.outputs.commit }}
         run: |
-          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq '.sha')
+          tag_ref="refs/tags/$GITHUB_REF_NAME"
+          tag_commit=$(
+            git -c 'credential.helper=!gh auth git-credential' \
+              ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$tag_ref" "$tag_ref^{}" |
+              awk -v ref="$tag_ref" '
+                $2 == ref { direct = $1 }
+                $2 == ref "^{}" { peeled = $1 }
+                END { print (peeled ? peeled : direct) }
+              '
+          )
           if [[ "$tag_commit" != "$TESTED_COMMIT" ]]; then
             printf 'Tag %s no longer points to the tested commit.\n' "$GITHUB_REF_NAME" >&2
             exit 1
