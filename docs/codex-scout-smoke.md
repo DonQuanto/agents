@@ -16,7 +16,7 @@ launched a native Scout, and independently checked its report.
    this fixture. The CLI uses its provider connection for model execution.
 4. Ask Codex to invoke Delegate, identify the installed skill path and
    project fixture ID, render the brief using the installed
-   `build-subagent-prompt`, and launch exactly one native worker with the
+   `agents build-subagent-prompt`, and launch exactly one native worker with the
    rendered brief. Have the parent wait for the worker and verify its
    citations from the files. Use the CLI's `--json` option to check the
    launch and completion events and check the fixture's Git status for edits.

@@ -56,7 +56,7 @@ relevant project and domain context in a self-contained brief. Set
 approvals policy and the user's specific approvals.
 
 Send a JSON object with `role` and `brief` to
-`~/.local/bin/build-subagent-prompt` on standard input. Resolve validation
+`~/.local/bin/agents build-subagent-prompt` on standard input. Resolve validation
 errors before launching. Use the rendered Markdown as the initial worker
 assignment. Start with a self-contained brief and pass parent history
 only when the assignment needs it.

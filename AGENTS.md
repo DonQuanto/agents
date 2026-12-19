@@ -53,8 +53,8 @@ bash -n install.sh
 
 Deploy changes with `./install.sh`; repeat installation updates owned
 framework assets while preserving personal configuration and state.
-Use `sync-agent-skills --dry-run` to inspect discovery changes and
-`sync-agent-skills` to apply them. Installation and sync follow applicable
+Use `agents sync-skills --dry-run` to inspect discovery changes and
+`agents sync-skills` to apply them. Installation and sync follow applicable
 user policies and harness permissions.
 
 Memory and cleanup are currently design commitments. Human-created agents

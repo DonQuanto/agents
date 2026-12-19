@@ -12,7 +12,7 @@ for directory purposes and environment-variable handling.
 | `$XDG_DATA_HOME/agents` | `~/.local/share/agents` | Installed framework assets and durable memory, stored separately |
 | `$XDG_STATE_HOME/agents` | `~/.local/state/agents` | Human-created agent sessions, resumable task state, and logs |
 | `$XDG_CACHE_HOME/agents` | `~/.cache/agents` | Disposable sub-agent working memory and regenerable caches |
-| `$HOME/.local/bin` | `~/.local/bin` | Command entry points |
+| `$HOME/.local/bin` | `~/.local/bin` | The `agents` launcher |
 
 Use defaults for unset, empty, or invalid relative XDG paths. This contract
 defines no XDG variable for the executable directory.
@@ -28,8 +28,11 @@ Delegate and Executive ship with the framework. Harness discovery links
 expose both skill collections; duplicate names are errors. Claude needs
 individual links, while Codex and Pi use separate collection links.
 
-`sync-agent-skills` manages these discovery links on demand and is called
-by the installer. It records only links it creates in
+The `agents` launcher dispatches subcommands from the installed
+`framework/bin` directory. The installed framework's `install.json`
+records its directory and the public launcher's directory.
+`agents sync-skills` and the installer share the same discovery code.
+It records only links it creates in
 `$XDG_STATE_HOME/agents/skill-links.json`. Existing matching links remain
 unowned. Cleanup removes a recorded link only while its target still
 matches the ownership record. User replacements and unrelated paths are
@@ -37,8 +40,10 @@ preserved. `--dry-run` previews changes without writing files.
 
 A development checkout can stay outside these directories. Rerun
 `install.sh` to deploy changes into the data directory. Tools and discovery
-links use the installed assets. Updates preserve personal configuration,
-customizations, memory, and execution state.
+links use the installed assets. The installer replaces the managed
+framework directory on upgrade, including local edits and added files.
+Keep personal configuration, customizations, memory, and execution
+state outside that directory so they survive upgrades.
 
 Keep durable global and project knowledge in data and resumable
 human-created agent context in state. Delegated sub-agents, including

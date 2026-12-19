@@ -61,10 +61,13 @@ decision depends on them. When scratch writes are authorized, use one
 directory per task under `~/.local/agents/scratch/` for detailed reports
 worth retaining. Keep a short index so those reports can be reopened.
 
-When handing off or compacting, carry forward the goal, decisions,
-approval status, next step, and scratch index path if one exists.
+When handing off or compacting, carry forward the role and whether it is
+active or paused, the goal, decisions, approval status, next step, and
+scratch index path if one exists. Include paused or handed-off
+workstreams, pending worker results, and any delegation decision still
+needed.
 
 Verify the result against the agreed outcome. If another pass is useful,
-give the worker the specific gap and the check it must satisfy. Stop when
-the outcome is verified, progress is blocked, or a user decision or
-approval is needed. Report what was verified and what remains unresolved.
+give the worker the specific gap and the check it must satisfy. Pause
+affected work when progress is blocked or a user decision or approval is
+needed. Report what was verified and what remains unresolved.

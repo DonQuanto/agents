@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -21,13 +22,15 @@ class InstallationTests(unittest.TestCase):
         self.repo.mkdir()
         for name in ("framework", "roles", "bin", "domains", "docs"):
             shutil.copytree(SOURCE / name, self.repo / name)
-        for name in ("README.md", "LICENSE", "todo.md"):
+        for name in ("README.md", "LICENSE", "VERSION", "todo.md"):
             shutil.copy2(SOURCE / name, self.repo / name)
         for name in ("delegate", "executive"):
             shutil.copytree(SOURCE / "skills" / name, self.repo / "skills" / name)
         shutil.copy2(SOURCE / "install.sh", self.repo / "install.sh")
         self.config = root / "configuration" / "agents"
         self.installed = root / "data/agents/framework"
+        self.receipt = self.installed / "install.json"
+        self.launcher = self.home / ".local/bin/agents"
         self.env = dict(os.environ, HOME=str(self.home),
                         XDG_CONFIG_HOME=str(self.config.parent),
                         XDG_DATA_HOME=str(root / "data"),
@@ -43,7 +46,7 @@ class InstallationTests(unittest.TestCase):
                 "question": "Locate the API", "scope": "Project only",
                 "deliverable": "File evidence", "allowed_actions": "Read only"}}
         return subprocess.run(
-            [str(self.home / ".local/bin/build-subagent-prompt")],
+            [str(self.launcher), "build-subagent-prompt"],
             input=json.dumps(request), env=self.env, capture_output=True, text=True)
 
     def test_install_and_repeat_preserve_personal_files(self):
@@ -58,6 +61,12 @@ class InstallationTests(unittest.TestCase):
         self.assertFalse(self.config.is_symlink())
         self.assertFalse((self.config / "config.json").exists())
         self.assertTrue((self.installed / "roles/scout.md").is_file())
+        self.assertEqual((self.installed / "VERSION").read_bytes(), (self.repo / "VERSION").read_bytes())
+        self.assertEqual(json.loads(self.receipt.read_text()), {
+            "install_dir": str(self.installed),
+            "bin_dir": str(self.launcher.parent),
+        })
+        self.assertFalse((self.installed / ".install-manifest.json").exists())
         for prefix in (".codex/skills", ".pi/agent/skills"):
             self.assertEqual((self.home / prefix / "personal").resolve(),
                              self.config / "skills")
@@ -65,10 +74,12 @@ class InstallationTests(unittest.TestCase):
                              self.installed / "skills")
         self.assertEqual((self.home / ".claude/skills/custom").resolve(), personal)
         self.assertEqual((personal / "SKILL.md").read_text(), "Personal skill\n")
-        sync = self.home / ".local/bin/sync-agent-skills"
-        result = subprocess.run([str(sync), "--dry-run"], env=self.env,
+        self.assertEqual(list(self.launcher.parent.iterdir()), [self.launcher])
+        self.assertEqual(self.launcher.resolve(), self.installed / "bin/agents")
+        result = subprocess.run([str(self.launcher), "sync-skills", "--dry-run"], env=self.env,
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Dry run: no files changed.", result.stdout)
         self.assertEqual((policies / "approvals.md").read_text(), "My approvals\n")
         result = self.prompt()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -125,18 +136,47 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(self.install().returncode, 0)
         self.repo.rename(self.repo.with_name("moved checkout"))
         self.assertEqual(self.prompt().returncode, 0)
-        result = subprocess.run([str(self.home / ".local/bin/sync-agent-skills"), "--dry-run"],
+        result = subprocess.run([str(self.launcher), "sync-skills", "--dry-run"],
                                 env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_changed_installed_builder_is_preserved(self):
+    def test_changed_installed_builder_is_replaced(self):
         self.assertEqual(self.install().returncode, 0)
-        builder = self.home / ".local/bin/build-subagent-prompt"
+        builder = self.installed / "bin/build-subagent-prompt"
         builder.write_text("User builder\n")
         result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(builder.read_bytes(), (self.repo / "bin/build-subagent-prompt").read_bytes())
+
+    def test_upgrade_preserves_unrelated_entry_points(self):
+        self.assertEqual(self.install().returncode, 0)
+        command = self.launcher.parent / "build-subagent-prompt"
+        command.write_text("Personal command\n")
+        link = self.launcher.parent / "sync-agent-skills"
+        link.symlink_to(command)
+        self.assertEqual(self.install().returncode, 0)
+        self.assertEqual(command.read_text(), "Personal command\n")
+        self.assertEqual(link.resolve(), command)
+
+    def test_existing_agents_command_blocks_installation(self):
+        self.launcher.parent.mkdir(parents=True)
+        self.launcher.write_text("Personal command\n")
+        result = self.install()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Modified or untracked installed framework files", result.stderr)
-        self.assertEqual(builder.read_text(), "User builder\n")
+        self.assertIn("Conflicting command entry point", result.stderr)
+        self.assertEqual(self.launcher.read_text(), "Personal command\n")
+        self.assertFalse(self.installed.exists())
+
+    def test_launcher_help_and_unknown_command(self):
+        self.assertEqual(self.install().returncode, 0)
+        help_result = subprocess.run([str(self.launcher), "--help"], env=self.env,
+                                     capture_output=True, text=True)
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("Usage: agents", help_result.stdout)
+        rejected = subprocess.run([str(self.launcher), "../install-agent-framework"],
+                                  env=self.env, capture_output=True, text=True)
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("Unknown command", rejected.stderr)
 
     def test_reinstall_updates_and_removes_assets_without_changing_personal_data(self):
         self.assertEqual(self.install().returncode, 0)
@@ -157,12 +197,19 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(memory.read_text(), "Durable knowledge\n")
         self.assertEqual(state.read_text(), "Session state\n")
 
-    def test_untracked_installed_files_are_preserved(self):
+    def test_untracked_installed_files_are_removed_without_following_symlinks(self):
         self.assertEqual(self.install().returncode, 0)
         untracked = self.installed / "personal.txt"
-        untracked.write_text("Keep me\n")
-        self.assertNotEqual(self.install().returncode, 0)
-        self.assertEqual(untracked.read_text(), "Keep me\n")
+        untracked.write_text("Local framework edit\n")
+        personal = self.config / "policies/approvals.md"
+        personal.write_text("Keep me\n")
+        link = self.installed / "policies"
+        link.symlink_to(personal.parent, target_is_directory=True)
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(untracked.exists())
+        self.assertFalse(link.is_symlink())
+        self.assertEqual(personal.read_text(), "Keep me\n")
 
     def test_unmanaged_installation_directory_is_preserved(self):
         self.installed.mkdir(parents=True)
@@ -170,6 +217,100 @@ class InstallationTests(unittest.TestCase):
         untracked.write_text("Keep me\n")
         self.assertNotEqual(self.install().returncode, 0)
         self.assertEqual(untracked.read_text(), "Keep me\n")
+
+    def test_installation_refuses_personal_paths_inside_framework(self):
+        self.assertEqual(self.install().returncode, 0)
+        for variable in ("XDG_CONFIG_HOME", "XDG_STATE_HOME"):
+            with self.subTest(variable=variable):
+                previous = self.env[variable]
+                inside = self.installed / "personal"
+                inside.mkdir(exist_ok=True)
+                personal = inside / "keep.txt"
+                personal.write_text("Keep me\n")
+                self.env[variable] = str(inside)
+                try:
+                    result = self.install()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Personal path must be outside", result.stderr)
+                    self.assertEqual(personal.read_text(), "Keep me\n")
+                finally:
+                    self.env[variable] = previous
+
+    def test_previous_manifest_does_not_grant_ownership(self):
+        self.assertEqual(self.install().returncode, 0)
+        self.receipt.unlink()
+        unrelated = self.installed / "docs/local.txt"
+        unrelated.write_text("Keep me\n")
+        files = {
+            path.relative_to(self.installed).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in self.installed.rglob("*") if path.is_file()
+        }
+        manifest = self.installed / ".install-manifest.json"
+        snapshot = {"version": 1, "files": files}
+        manifest.write_text(json.dumps(snapshot))
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not managed by this installer", result.stderr)
+        self.assertEqual(unrelated.read_text(), "Keep me\n")
+        self.assertEqual(json.loads(manifest.read_text()), snapshot)
+
+    def test_corrupted_receipt_prevents_replacement(self):
+        self.assertEqual(self.install().returncode, 0)
+        duplicate = self.receipt.read_text().replace("{", '{"bin_dir": "/elsewhere",', 1)
+        for contents in ("{", duplicate):
+            with self.subTest(contents=contents):
+                self.receipt.write_text(contents)
+                result = self.install()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Invalid installation receipt", result.stderr)
+                self.assertEqual(self.receipt.read_text(), contents)
+
+    def test_wrong_receipt_paths_prevent_replacement(self):
+        self.assertEqual(self.install().returncode, 0)
+        contents = json.loads(self.receipt.read_text())
+        for key in ("install_dir", "bin_dir"):
+            with self.subTest(key=key):
+                mismatched = {**contents, key: str(self.home / "elsewhere")}
+                self.receipt.write_text(json.dumps(mismatched))
+                result = self.install()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Invalid installation receipt", result.stderr)
+                self.assertEqual(json.loads(self.receipt.read_text()), mismatched)
+
+    def test_installation_refuses_harness_skills_linked_inside_framework(self):
+        self.assertEqual(self.install().returncode, 0)
+        skills = self.home / ".claude/skills"
+        skills.rename(skills.with_name("previous-skills"))
+        target = self.installed / "personal-skills"
+        target.mkdir()
+        custom = target / "custom.md"
+        custom.write_text("Keep me\n")
+        skills.symlink_to(target, target_is_directory=True)
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Personal path must be outside", result.stderr)
+        self.assertEqual(custom.read_text(), "Keep me\n")
+
+    def test_installation_refuses_case_alias_of_framework_for_state(self):
+        self.assertEqual(self.install().returncode, 0)
+        alias = self.installed.with_name("FRAMEWORK")
+        if not alias.exists():
+            self.skipTest("Requires a case-insensitive filesystem")
+        personal = alias / "personal"
+        personal.mkdir()
+        self.env["XDG_STATE_HOME"] = str(personal)
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Personal path must be outside", result.stderr)
+        self.assertTrue(personal.is_dir())
+
+    def test_installation_refuses_checkout_inside_framework(self):
+        self.assertEqual(self.install().returncode, 0)
+        self.repo = self.repo.rename(self.installed / "checkout")
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Run install.sh from outside the installed framework", result.stderr)
+        self.assertTrue((self.repo / "install.sh").is_file())
 
     def test_retry_recovers_after_old_installation_was_moved_aside(self):
         initial = self.install()

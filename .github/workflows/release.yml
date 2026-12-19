@@ -1,0 +1,91 @@
+name: Package release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      commit: ${{ steps.build.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Package committed source
+        id: build
+        shell: bash
+        run: |
+          output_dir="$RUNNER_TEMP/agents-package"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            ./scripts/package-release.sh "$output_dir" "$GITHUB_REF_NAME"
+          else
+            ./scripts/package-release.sh "$output_dir"
+          fi
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Test extracted package
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/agents-package"
+          shasum -a 256 -c SHA256SUMS
+          archives=(*.tar.gz)
+          test_dir=$(mktemp -d)
+          tar -xzf "${archives[0]}" -C "$test_dir"
+          cd "$test_dir/${archives[0]%.tar.gz}"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag &&
+                $(<VERSION) != "${GITHUB_REF_NAME#v}" ]]; then
+            printf 'Packaged VERSION must match release tag %s.\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+          test -x install.sh
+          bash -n install.sh
+          bash -n bin/agents
+          python3 -B -m unittest discover -s tests -v
+
+      - name: Upload tested package
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agents-package-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/agents-package/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download tested package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          path: ${{ runner.temp }}/agents-release
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_COMMIT: ${{ needs.package.outputs.commit }}
+        run: |
+          tag_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq '.sha')
+          if [[ "$tag_commit" != "$TESTED_COMMIT" ]]; then
+            printf 'Tag %s no longer points to the tested commit.\n' "$GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+          cd "$RUNNER_TEMP/agents-release"
+          shasum -a 256 -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Agents $GITHUB_REF_NAME" --generate-notes

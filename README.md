@@ -15,9 +15,11 @@ tools, permissions, and worker launching.
 - `skills/`: Delegate and Executive orchestration workflows.
 - `roles/`: Orchestrator, Executive orchestrator, Scout, Coder, and Reviewer.
 - `domains/`: software-design and AWS-infrastructure profiles.
+- `bin/agents`: the public launcher for the installed commands.
 - `bin/build-subagent-prompt`: JSON brief validation and Markdown rendering.
 - `bin/sync-agent-skills`: harness discovery link synchronization.
 - `install.sh`: framework deployment, command entry points, and discovery links.
+- `VERSION`: the development version in a checkout or the version in a release archive.
 - `todo.md`: future work.
 
 ## Design and planning
@@ -48,15 +50,23 @@ defaulting to `~/.local/share/agents/framework`. Tools always use this XDG
 location; there is no `config.json` or separate framework-path setting.
 Relative XDG values use the defaults.
 
+Read `VERSION` inside the installed framework directory to see the version
+of that copy. A checkout supplies the development version. A release
+archive supplies the version from its Git tag.
+
 During development, rerun `./install.sh` after changes. Installed tools
 and harness links use the deployed copy and do not depend on the checkout.
-The installer updates framework files and removes obsolete assets. Its
-`.install-manifest.json` records installed file hashes; modified or
-untracked files in the installed framework stop updates and are preserved.
+The installer owns the entire installed framework directory. An upgrade
+replaces it, discarding local edits and added files inside it.
+`install.json` in the installed directory records `install_dir` (the
+framework directory) and `bin_dir` (the directory containing the public
+launcher). The installer checks those paths before replacing the
+directory and refuses to replace a directory without a matching receipt.
+Keep personal paths outside the installed tree.
 
 Personal policies belong in `policies/` and personal skills in
 `skills/<name>/SKILL.md` under that configuration directory. They are not
-shipped by the framework. Run `sync-agent-skills` after adding, moving,
+shipped by the framework. Run `agents sync-skills` after adding, moving,
 or removing skills. Skill name conflicts stop synchronization.
 
 The personal configuration directory is a real directory at
@@ -76,10 +86,10 @@ The installer creates these discovery links:
 | `~/.pi/agent/skills/personal` | Personal configuration `skills/` |
 | `~/.claude/skills/<skill-name>` | Each framework or personal skill directory |
 
-It also links `build-subagent-prompt` and `sync-agent-skills` from
-`~/.local/bin` to the installed commands. Python 3 must be available on PATH. These tools currently
-target macOS and Linux; binary distribution is deferred until the tooling
-is ready to ship.
+The installer adds one executable link, `~/.local/bin/agents`. The launcher
+dispatches to scripts under `$XDG_DATA_HOME/agents/framework/bin`.
+Add `~/.local/bin` to your PATH or call the launcher by its full path.
+Python 3 must be available on PATH.
 
 Claude Code requires individual links in the tested setup. A discovery
 test with Claude Code 2.1.345 on 2026-12-17 found none of the 11 shared
@@ -97,20 +107,44 @@ a fresh copy. Inspect any leftover `.framework-old-*` or
 `.framework-stage-*` siblings before manually clearing them.
 
 Existing startup files and links are preserved and reported, including
-personal Codex or Claude instructions. The installer also refuses the old
+personal Codex or Claude instructions. Keep custom startup files and
+symlink targets outside the framework directory. The installer also refuses the old
 configuration-directory symlink; migration must preserve personal files
 and update discovery before removing that link.
+
+## Release artifacts
+
+Once the workflow is on GitHub's default branch, users with write access
+can open **Actions → Package release → Run workflow** and choose a branch
+to build a preview. Download the `agents-package-*` artifact from the run
+to get the `.tar.gz` archive and its `SHA256SUMS` file.
+
+Pushing a `vMAJOR.MINOR.PATCH` tag builds the release from the tagged
+commit. For `v0.1.0`, the workflow writes `0.1.0` into the archive's
+`VERSION`, tests the package, and publishes the archive and checksum
+under **Releases**. From a directory containing both downloads, verify
+and install the release:
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+tar -xzf agents-0.1.0.tar.gz &&
+cd agents-0.1.0 &&
+./install.sh
+```
+
+To build a preview locally, run `./scripts/package-release.sh /path/to/output`
+from the repository root after committing the changes to package.
 
 ## Synchronize skills
 
 Preview changes, then apply them:
 
 ```sh
-sync-agent-skills --dry-run
-sync-agent-skills
+agents sync-skills --dry-run
+agents sync-skills
 ```
 
-The installer calls the same command. It discovers framework and personal
+The installer uses the same skill sync code. It discovers framework and personal
 skills from the XDG locations, creates individual Claude links,
 and checks the Codex and Pi collection links. It runs on demand; there is
 no background watcher.
@@ -128,7 +162,7 @@ sync before any discovery links change. A dry run writes nothing.
 
 Installation and skill sync share a mutation lock in the state directory.
 Sync records each successful link change before attempting the next.
-After an error, run `sync-agent-skills --dry-run`, then rerun sync to
+After an error, run `agents sync-skills --dry-run`, then rerun sync to
 finish. An abrupt stop or manifest write failure between creating a
 link and recording it can still leave that link unowned. If you can
 confirm the interrupted run created that exact symlink, check its target
@@ -148,7 +182,11 @@ Use **Delegate** for direct work, optionally with named domains such as
 `software-design` or `aws-infrastructure`.
 
 Use **Executive** to frame an uncertain goal and coordinate domain leads.
-Executive uses the same shared orchestration and approval rules.
+Invoke it once for the objective. It stays active across related turns
+and decides when to delegate each new assignment under the shared
+orchestration and approval rules. See the
+[Codex Executive smoke test](docs/codex-executive-smoke.md) for a
+two-turn example.
 
 The top-level agent owns the user conversation. Workers return findings
 and requests for additional authority to their parent.
@@ -161,7 +199,7 @@ configuration directory. Framework updates must preserve those policies.
 The builder reads one JSON object from stdin and writes Markdown to stdout:
 
 ```sh
-~/.local/bin/build-subagent-prompt <<'JSON'
+~/.local/bin/agents build-subagent-prompt <<'JSON'
 {
   "role": "scout",
   "brief": {

@@ -12,9 +12,15 @@ prompts, and one verified Codex delegation workflow.
 - [x] Record the [verified Codex Scout workflow](docs/codex-scout-smoke.md)
   and harness limitations.
 - [x] Verify interrupted [installation and skill sync recovery](README.md#synchronize-skills).
-- [x] Review final contents and establish version-control/release history.
+- [x] Establish the Git baseline and add the release packaging workflow.
 
-Custom harness execution and shared memory remain future work.
+For each release, review the source tree and run the GitHub preview from
+the candidate commit. Verify the downloaded checksum and install the
+archive in an isolated environment. Run the [Codex Scout smoke](docs/codex-scout-smoke.md)
+from that installation. Tag the verified commit and check the published
+archive, checksum, and installed version. See [Release artifacts](README.md#release-artifacts).
+
+## Future work
 
 - [ ] Prototype a custom harness that runs Codex CLI and Claude Code
   through a common `run_agent(backend, brief, context)` interface.
