@@ -24,7 +24,7 @@ class InstallationTests(unittest.TestCase):
             shutil.copytree(SOURCE / name, self.repo / name)
         for name in ("README.md", "LICENSE", "VERSION", "todo.md"):
             shutil.copy2(SOURCE / name, self.repo / name)
-        for name in ("delegate", "executive"):
+        for name in ("delegate", "executive", "maintenance"):
             shutil.copytree(SOURCE / "skills" / name, self.repo / "skills" / name)
         shutil.copy2(SOURCE / "install.sh", self.repo / "install.sh")
         self.config = root / "configuration" / "agents"
@@ -40,13 +40,13 @@ class InstallationTests(unittest.TestCase):
         return subprocess.run(["bash", str(self.repo / "install.sh")],
                               env=self.env, capture_output=True, text=True)
 
-    def prompt(self, request=None):
+    def prompt(self, request=None, command=None):
         if request is None:
             request = {"role": "scout", "brief": {
                 "question": "Locate the API", "scope": "Project only",
                 "deliverable": "File evidence", "allowed_actions": "Read only"}}
         return subprocess.run(
-            [str(self.launcher), "build-subagent-prompt"],
+            command or [str(self.launcher), "build-subagent-prompt"],
             input=json.dumps(request), env=self.env, capture_output=True, text=True)
 
     def test_install_and_repeat_preserve_personal_files(self):
@@ -80,6 +80,16 @@ class InstallationTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Dry run: no files changed.", result.stdout)
+        direct = subprocess.run(
+            [str(self.home / ".claude/skills/maintenance/scripts/agents"), "sync-skills", "--dry-run"],
+            env=self.env, capture_output=True, text=True,
+        )
+        self.assertEqual(direct.returncode, 0, direct.stderr)
+        self.assertEqual(direct.stdout, result.stdout)
+        catalog = subprocess.run([str(self.launcher), "roles", "list"], env=self.env,
+                                 capture_output=True, text=True)
+        self.assertEqual(catalog.returncode, 0, catalog.stderr)
+        self.assertIn("scout", [entry["id"] for entry in json.loads(catalog.stdout)])
         self.assertEqual((policies / "approvals.md").read_text(), "My approvals\n")
         result = self.prompt()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -142,11 +152,20 @@ class InstallationTests(unittest.TestCase):
 
     def test_changed_installed_builder_is_replaced(self):
         self.assertEqual(self.install().returncode, 0)
-        builder = self.installed / "bin/build-subagent-prompt"
+        script = "skills/delegate/scripts/build-subagent-prompt"
+        builder = self.installed / script
         builder.write_text("User builder\n")
         result = self.install()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(builder.read_bytes(), (self.repo / "bin/build-subagent-prompt").read_bytes())
+        self.assertEqual(builder.read_bytes(), (self.repo / script).read_bytes())
+        public = self.prompt()
+        self.assertEqual(public.returncode, 0, public.stderr)
+        for skill in (".codex/skills/framework/delegate", ".claude/skills/delegate",
+                      ".pi/agent/skills/framework/delegate"):
+            with self.subTest(skill=skill):
+                direct = self.prompt(command=[str(self.home / skill / "scripts/build-subagent-prompt")])
+                self.assertEqual(direct.returncode, 0, direct.stderr)
+                self.assertEqual(direct.stdout, public.stdout)
 
     def test_upgrade_preserves_unrelated_entry_points(self):
         self.assertEqual(self.install().returncode, 0)

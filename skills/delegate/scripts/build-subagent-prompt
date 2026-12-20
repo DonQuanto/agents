@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+
+NAME_PATTERN = r"[a-z][a-z0-9-]*"
+
+
+def xdg_directory(variable, default):
+    value = os.environ.get(variable)
+    path = Path(value) if value else default
+    return path if path.is_absolute() else default
+
+
+def framework_directory():
+    return xdg_directory(
+        "XDG_DATA_HOME", Path.home() / ".local/share"
+    ) / "agents/framework"
+
+def catalog(kind):
+    config = xdg_directory("XDG_CONFIG_HOME", Path.home() / ".config") / "agents"
+    entries = {}
+    for root in (framework_directory(), config):
+        directory = (root / kind).resolve()
+        for path in sorted(directory.glob("*.md")):
+            if not re.fullmatch(NAME_PATTERN, path.stem):
+                raise ValueError(f"Invalid {kind} ID: {path.name}")
+            if path.resolve().parent != directory or not path.is_file():
+                raise ValueError(f"Invalid {kind} file: {path}")
+            if path.stem in entries:
+                raise ValueError(f"Duplicate {kind} ID {path.stem}: {entries[path.stem]} and {path}")
+            entries[path.stem] = path
+    return entries
+
+
+def entry_text(path):
+    content = path.read_text(encoding="utf-8").strip()
+    if not content:
+        raise ValueError(f"Empty context document: {path}")
+    return content
+
+
+def resolve(entries, name, kind):
+    if not isinstance(name, str) or name not in entries:
+        raise ValueError(f"Unknown {kind}: {name}")
+    return entries[name]
+
+
+def role_fields(path):
+    schema = path.with_suffix(".json")
+    if not schema.exists():
+        raise ValueError(f"No brief schema registered for role: {path.stem}")
+    if schema.resolve().parent != path.parent or not schema.is_file():
+        raise ValueError(f"Invalid role schema file: {schema}")
+    definition = json.loads(schema.read_text(encoding="utf-8"))
+    if not isinstance(definition, dict) or set(definition) != {"required", "optional"}:
+        raise ValueError(f"Expected required and optional field mappings in {schema}")
+    used = {"allowed_actions"}
+    for fields in definition.values():
+        if not isinstance(fields, dict):
+            raise ValueError(f"Expected a field mapping in {schema}")
+        for field, label in fields.items():
+            if (field in used or not re.fullmatch(r"[a-z][a-z0-9_]*", field)
+                    or not isinstance(label, str) or not label.strip() or len(label.splitlines()) != 1):
+                raise ValueError(f"Invalid or duplicate brief field {field} in {schema}")
+            used.add(field)
+    return {**definition["required"], "allowed_actions": "Allowed actions"}, definition["optional"]
+
+
+def domain_names(value):
+    if not isinstance(value, list) or any(
+        not isinstance(name, str) or not re.fullmatch(NAME_PATTERN, name) for name in value
+    ):
+        raise ValueError("Expected an array of domain names.")
+    return list(dict.fromkeys(value))
+
+
+def show_catalog(kind, args):
+    entries = catalog(kind)
+    if args == ["list"]:
+        result = []
+        for name, path in sorted(entries.items()):
+            if kind == "roles":
+                if not path.with_suffix(".json").exists():
+                    continue
+                role_fields(path)
+            paragraphs = entry_text(path).split("\n\n")
+            description = " ".join(paragraphs[min(1, len(paragraphs) - 1)].split())
+            result.append({"id": name, "description": description, "path": str(path)})
+        print(json.dumps(result, indent=2))
+    elif len(args) == 2 and args[0] == "describe":
+        path = resolve(entries, args[1], kind[:-1])
+        if kind == "roles":
+            required, optional = role_fields(path)
+            print(json.dumps({"id": path.stem, "required": required, "optional": optional,
+                              "instructions": entry_text(path)}, indent=2))
+        else:
+            print(entry_text(path))
+    else:
+        raise ValueError(f"Usage: agents {kind} list | describe ID")
+
+
+def build_prompt(request):
+    if not isinstance(request, dict):
+        raise ValueError("Expected a JSON object with role and brief fields.")
+
+    if not {"role", "brief"} <= request.keys() <= {"role", "brief", "domains"}:
+        raise ValueError("Expected role and brief fields, with optional domains.")
+
+    role = request["role"]
+    if not isinstance(role, str) or not re.fullmatch(NAME_PATTERN, role):
+        raise ValueError("Role must be a lowercase name such as scout.")
+    role_path = resolve(catalog("roles"), role, "role")
+    required_fields, optional_fields = role_fields(role_path)
+
+    brief = request["brief"]
+    if not isinstance(brief, dict):
+        raise ValueError("Brief must be a JSON object.")
+
+    fields = {**required_fields, **optional_fields}
+    unknown = brief.keys() - set(fields)
+    if unknown:
+        raise ValueError(f"Unknown brief fields: {', '.join(sorted(unknown))}")
+
+    for field in required_fields:
+        if field not in brief:
+            raise ValueError(f"Missing required brief field: {field}")
+
+    for field, value in brief.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Brief field {field} must be a nonempty string.")
+
+    if role == "orchestrator":
+        message = "Brief field domains must be a JSON-encoded array of domain names."
+        try:
+            domains = json.loads(brief["domains"])
+            domain_names(domains)
+        except ValueError as error:
+            raise ValueError(message) from error
+
+    selected_domains = domain_names(request.get("domains", []))
+    domains = catalog("domains") if selected_domains else {}
+    profiles = [entry_text(resolve(domains, name, "domain")) for name in selected_domains]
+
+    sections = [
+        entry_text(role_path),
+    ]
+    if profiles:
+        sections.extend([
+            "## Domain guidance",
+            "Apply these profiles within your assigned role, scope, and allowed actions.",
+            *profiles,
+        ])
+    sections.extend([
+        "## Delegated authority",
+        "Stay within the allowed actions in this assignment and follow harness "
+        "requirements. If an action falls outside the assignment or its authority "
+        "is unclear, pause that action and report it to the orchestrator.",
+        "## Assignment from the parent",
+    ])
+    sections.extend(
+        f"### {fields[field]}\n\n{brief[field].strip()}"
+        for field in fields
+        if field in brief
+    )
+    return "\n\n".join(sections)
+
+
+def main():
+    try:
+        if len(sys.argv) > 1:
+            kind = sys.argv[1]
+            if kind not in {"roles", "domains"}:
+                raise ValueError(f"Unknown catalog: {kind}")
+            show_catalog(kind, sys.argv[2:])
+            return 0
+        prompt = build_prompt(json.load(sys.stdin))
+    except (ValueError, OSError) as error:
+        prefix = "Context catalog" if len(sys.argv) > 1 else "Cannot build subagent prompt"
+        print(f"{prefix}: {error}", file=sys.stderr)
+        return 1
+
+    print(prompt)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,55 @@
+#!/bin/bash
+set -euo pipefail
+
+data_root="${XDG_DATA_HOME:-$HOME/.local/share}"
+if [[ "$data_root" != /* ]]; then
+  data_root="$HOME/.local/share"
+fi
+framework="$data_root/agents/framework"
+
+usage() {
+  cat <<'EOF'
+Usage: agents <command> [options]
+
+Commands:
+  build-subagent-prompt  Render a worker brief from JSON on standard input
+  roles                 List worker roles or describe a role's brief
+  domains               List domain profiles or read a profile
+  sync-skills           Synchronize harness skill links
+  project-memory       Save and recall local project notes
+
+Pass --help after sync-skills for its options.
+EOF
+}
+
+case "${1:-}" in
+  build-subagent-prompt)
+    helper="$framework/skills/delegate/scripts/build-subagent-prompt"
+    ;;
+  roles|domains)
+    helper="$framework/skills/delegate/scripts/build-subagent-prompt"
+    set -- "$1" "$@"
+    ;;
+  sync-skills)
+    helper="$(dirname "${BASH_SOURCE[0]}")/sync-agent-skills"
+    ;;
+  project-memory)
+    helper="$framework/bin/project-memory"
+    ;;
+  help|--help|-h|"")
+    usage
+    exit 0
+    ;;
+  *)
+    printf 'Unknown command: %s\n' "$1" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+
+shift
+if [[ ! -x "$helper" ]]; then
+  printf 'Missing installed command: %s\n' "$helper" >&2
+  exit 1
+fi
+exec "$helper" "$@"

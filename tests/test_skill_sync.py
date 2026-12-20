@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-COMMAND = Path(__file__).resolve().parents[1] / "bin/sync-agent-skills"
+COMMAND = Path(__file__).resolve().parents[1] / "skills/maintenance/scripts/sync-agent-skills"
 
 
 class SkillSyncTests(unittest.TestCase):

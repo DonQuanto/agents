@@ -92,7 +92,8 @@ def run_trial(case, context, *, model=None, record=None, sandbox=None, judge=Non
         "elapsed_ms": round((time.monotonic() - start) * 1000),
         "answer_sha256": digest(answer.encode("utf-8", errors="surrogatepass")),
     }
-    for field in ("model", "usage", "trace_digest", "spawn_calls", "worker_count", "workers_waited"):
+    for field in ("model", "usage", "trace_digest", "spawn_calls", "worker_count", "workers_waited",
+                  "command_calls", "memory_recall_attempts"):
         if field in record:
             result[field] = record[field]
     return result
@@ -106,6 +107,10 @@ def run_case(args, case):
         raise ValueError("--judge-model requires a live Python generation case")
     if args.trials != 1 and not args.model:
         raise ValueError("Use --trials for live runs or pass multiple replay records")
+    card_path = getattr(args, "harness_card", None)
+    declared = read_json(card_path) if card_path else {}
+    if not isinstance(declared, dict):
+        raise ValueError("Harness card must be a JSON object")
 
     source_digest = None
     model = None
@@ -160,6 +165,9 @@ def run_case(args, case):
         "label": args.label,
         "mode": mode,
         "settings": settings,
+        "harness_card": {"declared": declared, "observed": {
+            "mode": mode, "settings": settings, "context_sha256": fingerprints,
+        }},
         "context_sha256": fingerprints,
         "evidence_sha256": source_digest,
         "trials": trials,
@@ -191,9 +199,11 @@ def compare_reports(baseline, candidate):
             "counts": count_trials(report["trials"]),
             "judge_errors": count_judge_errors(report["trials"]),
             "settings": report["settings"],
+            "harness_card": report.get("harness_card"),
             "context_sha256": report["context_sha256"],
             "trials": [{field: trial[field] for field in (
-                "status", "checks", "detail", "elapsed_ms", "model", "readability", "usage"
+                "status", "checks", "detail", "elapsed_ms", "model", "readability", "usage",
+                "command_calls", "memory_recall_attempts"
             )
                         if field in trial} for trial in report["trials"]],
         }
@@ -202,6 +212,10 @@ def compare_reports(baseline, candidate):
         "case": baseline["case"],
         "mode": baseline["mode"],
         "settings_match": baseline["settings"] == candidate["settings"],
+        "declared_conditions_match": (
+            baseline["harness_card"]["declared"] == candidate["harness_card"]["declared"]
+            if baseline.get("harness_card") and candidate.get("harness_card") else None
+        ),
         "baseline": summarize(baseline),
         "candidate": summarize(candidate),
     }
@@ -242,6 +256,7 @@ def build_parser(case_names):
     run.add_argument("--judge-model", help="Use a separate rubric call for Python readability")
     run.add_argument("--context-root", type=Path, default=ROOT, help="Read context files from this checkout")
     run.add_argument("--native-version", help="Version of the harness that recorded native events")
+    run.add_argument("--harness-card", type=Path, help="JSON file describing declared run conditions")
     run.add_argument("--image", default="python:3.12-slim", help="Local Python Docker image for code execution")
     run.add_argument("--trials", type=int, default=1, help="Number of independent live trials")
     run.add_argument("--label", default="unlabeled", help="Name for the revision or experiment")

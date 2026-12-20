@@ -14,7 +14,7 @@ ASSETS = (
     "README.md", "LICENSE", "VERSION", "todo.md",
 )
 LAUNCHER = "agents"
-EXECUTABLES = (LAUNCHER, "build-subagent-prompt", "sync-agent-skills", "project-memory")
+EXECUTABLES = (LAUNCHER, "build-subagent-prompt", "project-memory")
 INSTALL_RECEIPT = "install.json"
 
 
@@ -59,7 +59,8 @@ def check_installation_boundary(source, home, config, installed, state):
     payload = installed.resolve()
     if inside_payload(source, payload):
         raise ValueError("Run install.sh from outside the installed framework.")
-    personal_paths = (home, config, config / "policies", config / "skills", state,
+    personal_paths = (home, config, config / "policies", config / "skills",
+                      config / "roles", config / "domains", state,
                       home / ".codex", home / ".claude", home / ".pi" / "agent",
                       home / ".codex" / "skills", home / ".claude" / "skills",
                       home / ".pi" / "agent" / "skills",
@@ -110,7 +111,7 @@ def deploy(source, installed, receipt):
 
 def install():
     source = Path(__file__).resolve().parents[1]
-    sync = runpy.run_path(str(source / "bin/sync-agent-skills"))
+    sync = runpy.run_path(str(source / "skills/maintenance/scripts/sync-agent-skills"))
     home, config, installed, state = sync["locations"]()
     check_installation_boundary(source, home, config, installed, state)
     user_bin = home / ".local/bin"

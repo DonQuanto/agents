@@ -5,45 +5,5 @@ data_root="${XDG_DATA_HOME:-$HOME/.local/share}"
 if [[ "$data_root" != /* ]]; then
   data_root="$HOME/.local/share"
 fi
-command_dir="$data_root/agents/framework/bin"
-
-usage() {
-  cat <<'EOF'
-Usage: agents <command> [options]
-
-Commands:
-  build-subagent-prompt  Render a worker brief from JSON on standard input
-  sync-skills           Synchronize harness skill links
-  project-memory       Save and recall local project notes
-
-Pass --help after sync-skills for its options.
-EOF
-}
-
-case "${1:-}" in
-  build-subagent-prompt)
-    helper="build-subagent-prompt"
-    ;;
-  sync-skills)
-    helper="sync-agent-skills"
-    ;;
-  project-memory)
-    helper="project-memory"
-    ;;
-  help|--help|-h|"")
-    usage
-    exit 0
-    ;;
-  *)
-    printf 'Unknown command: %s\n' "$1" >&2
-    usage >&2
-    exit 2
-    ;;
-esac
-
-shift
-if [[ ! -x "$command_dir/$helper" ]]; then
-  printf 'Missing installed command: %s\n' "$command_dir/$helper" >&2
-  exit 1
-fi
-exec "$command_dir/$helper" "$@"
+launcher="$data_root/agents/framework/skills/maintenance/scripts/agents"
+exec "$launcher" "$@"

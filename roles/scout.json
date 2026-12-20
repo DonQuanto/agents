@@ -1,0 +1,14 @@
+{
+  "required": {
+    "question": "Question",
+    "scope": "Scope and constraints",
+    "deliverable": "Expected handoff"
+  },
+  "optional": {
+    "decision": "Decision this informs",
+    "background": "Background",
+    "evidence_requirements": "Evidence requirements",
+    "stopping_condition": "Stopping condition",
+    "scratch_path": "Scratch path"
+  }
+}

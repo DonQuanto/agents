@@ -1,4 +1,4 @@
-# Shared agent framework: project context
+# Shared agent context library
 
 ## Purpose and scope
 
@@ -7,12 +7,13 @@ Claude Code, and Pi. Harnesses own model execution, tools, permissions,
 and worker launching. The framework supplies roles, domain profiles,
 orchestration skills, validated worker briefs, installation, and skill sync.
 
-v0.1.0 shipped shared instructions, local installation, validated worker
-prompts, and one verified Codex delegation workflow. The v0.2.0 target is
-the evaluation framework. Software development supplies the first fixtures.
-The long-term goal is a native harness that can switch domains through
-domain context. Use existing harnesses to establish behavioral evidence
-while developing that capability.
+Build a reusable context library with verified harness integrations. A
+standalone harness can consume the library. Software development is the
+first domain, this repository is the first working project, and Codex is
+the first integration with verified delegation. Use benchmarks to check
+which context and workflows improve results on each harness.
+
+v0.2.0 shipped the evaluation framework. v0.3.0 added local project notes.
 
 ## Canonical documentation
 
