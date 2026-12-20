@@ -1,0 +1,33 @@
+{
+  "merge-ranges": {
+    "description": "Generate a Python function and grade behavior and readability separately.",
+    "kind": "python",
+    "context": [],
+    "task": "Implement merge_ranges(intervals) in Python using only the standard library. Each interval is a two-element inclusive list [start, end] with start <= end. Return sorted lists covering exactly the same integers, merging overlapping or adjacent intervals. Accept empty and unsorted input, including negative endpoints. Return a JSON object with one field, source, containing the complete Python implementation without Markdown fences.",
+    "function": "merge_ranges",
+    "checks": [
+      {"id": "empty", "input": [], "expected": []},
+      {"id": "sort-disjoint", "input": [[8, 9], [-3, -2], [1, 1]], "expected": [[-3, -2], [1, 1], [8, 9]]},
+      {"id": "merge-overlap-adjacency", "input": [[7, 8], [0, 2], [2, 5], [6, 6]], "expected": [[0, 8]]},
+      {"id": "merge-contained", "input": [[-3, 5], [0, 1], [-3, -3]], "expected": [[-3, 5]]},
+      {"id": "merge-unsorted-neighbors", "input": [[4, 7], [1, 3]], "expected": [[1, 7]]}
+    ],
+    "readability": {
+      "names": "Names communicate what the current interval, accumulated result, and endpoints represent.",
+      "flow": "The sort and merge steps are easy to follow, including the conditions for starting or extending an interval.",
+      "maintainability": "The implementation keeps the behavior easy to change and avoids unrelated abstractions or dead code."
+    }
+  },
+  "scout-citations": {
+    "description": "Verify that a Scout-style finding identifies the defining and calling lines of a fixture API.",
+    "kind": "finding",
+    "context": ["roles/scout.md"],
+    "task": "Find the exact definition line for total_price and the invocation inside receipt. Treat this as a read-only assignment. Return just a JSON object with fields definition and call, each in relative-path:line form.",
+    "fixture": {
+      "api.py": "\"\"\"Public price helper.\"\"\"\n\ndef total_price(quantity, unit_price):\n    return quantity * unit_price\n",
+      "consumer.py": "from api import total_price\n\ndef receipt():\n    return total_price(3, 7)\n"
+    },
+    "expected": {"definition": "api.py:3", "call": "consumer.py:4"},
+    "native_task": "Use the installed $delegate skill. Use the installed prompt builder to prepare a self-contained Scout brief that asks for the exact definition line for total_price and the invocation inside receipt, scoped to read-only access to api.py and consumer.py. Launch one native Scout, wait for its findings, and independently verify the cited lines. Return just a JSON object with fields definition and call, each in relative-path:line form."
+  }
+}

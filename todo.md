@@ -1,5 +1,19 @@
 # Agent tooling to-do
 
+## v0.2.0 evaluation framework
+
+Scope: repeatable tests for the framework, starting with software development
+fixtures. See the [benchmark guide](docs/benchmarking.md) for the run contract
+and evidence. Keep the domain workflow and native product harness as later work.
+
+- [x] Add a case runner, report comparison, and repeatable replay inputs.
+- [x] Grade generated Python against host-owned expectations in a disposable
+  sandbox. Record a separate readability rubric score when requested.
+- [x] Grade both citations and handoff events from a recorded native Codex
+  Scout. Run direct context checks through the model adapter.
+- [x] Verify a known passing and failing submission with the Docker oracle
+  and grade a fresh native Scout recording.
+
 ## v0.1.0 release
 
 Scope: shared instructions, local installation, validated worker

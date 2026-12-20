@@ -30,6 +30,7 @@ tools, permissions, and worker launching.
 - [Filesystem layout](docs/filesystem-layout.md): the agreed XDG directory contract.
 - [Implementation plan](docs/implementation-plan.md): migration work,
   implementation gaps, and unresolved decisions.
+- [Benchmarking](docs/benchmarking.md): run and compare framework evaluations.
 
 Keep harness-specific launch mechanics in skill references rather than
 shared role or domain instructions.

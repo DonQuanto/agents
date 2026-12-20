@@ -7,10 +7,12 @@ Claude Code, and Pi. Harnesses own model execution, tools, permissions,
 and worker launching. The framework supplies roles, domain profiles,
 orchestration skills, validated worker briefs, installation, and skill sync.
 
-The current release target is v0.1.0. Its scope is shared instructions,
-local installation, validated worker prompts, and one verified Codex
-delegation workflow. Cross-harness execution and memory integration remain
-future work; distinguish agreed design from implemented behavior.
+v0.1.0 shipped shared instructions, local installation, validated worker
+prompts, and one verified Codex delegation workflow. The v0.2.0 target is
+the evaluation framework. Software development supplies the first fixtures.
+The long-term goal is a native harness that can switch domains through
+domain context. Use existing harnesses to establish behavioral evidence
+while developing that capability.
 
 ## Canonical documentation
 
@@ -20,6 +22,7 @@ future work; distinguish agreed design from implemented behavior.
 - [Filesystem layout](docs/filesystem-layout.md): the XDG directory contract.
 - [Implementation plan](docs/implementation-plan.md): implementation gaps,
   work details, and unresolved decisions.
+- [Benchmarking](docs/benchmarking.md): evaluation boundaries, cases, and runs.
 - [To-do list](todo.md): release checklist and future work index.
 
 Keep enduring decisions in design documents and execution details in the

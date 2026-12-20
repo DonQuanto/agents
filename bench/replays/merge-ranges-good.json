@@ -1,0 +1,10 @@
+{
+  "answer": {
+    "source": "def merge_ranges(intervals):\n    merged = []\n    for start, end in sorted(intervals):\n        if merged and start <= merged[-1][1] + 1:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged\n"
+  },
+  "judge": {
+    "names": {"score": 2, "evidence": "merged, start, and end name their roles directly."},
+    "flow": {"score": 2, "evidence": "The loop either extends the previous interval or appends a new one."},
+    "maintainability": {"score": 2, "evidence": "The implementation puts the adjacency rule in one condition."}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "answer": {
+    "source": "def merge_ranges(intervals):\n    return sorted(intervals)\n"
+  },
+  "judge": {
+    "names": {"score": 2, "evidence": "intervals clearly names the input."},
+    "flow": {"score": 2, "evidence": "The single return statement is easy to follow."},
+    "maintainability": {"score": 2, "evidence": "The implementation has no unrelated abstractions."}
+  }
+}
