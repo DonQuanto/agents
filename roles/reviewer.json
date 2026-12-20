@@ -1,0 +1,12 @@
+{
+  "required": {
+    "artifact": "Artifact to review",
+    "requirements": "Requirements",
+    "review_scope": "Review scope"
+  },
+  "optional": {
+    "known_risks": "Known risks",
+    "verification_results": "Verification results",
+    "scratch_path": "Scratch path"
+  }
+}

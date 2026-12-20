@@ -1,0 +1,13 @@
+{
+  "required": {
+    "change": "Requested change",
+    "scope": "Scope and constraints",
+    "acceptance_criteria": "Acceptance criteria"
+  },
+  "optional": {
+    "background": "Background",
+    "approved_diff": "Approved diff reference",
+    "verification_commands": "Verification commands",
+    "scratch_path": "Scratch path"
+  }
+}

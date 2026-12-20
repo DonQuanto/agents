@@ -40,11 +40,13 @@ class PromptBuilderTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         data = Path(temporary.name)
         shutil.copytree(SOURCE / "roles", data / "agents/framework/roles")
-        self.env = dict(os.environ, XDG_DATA_HOME=str(data))
+        shutil.copytree(SOURCE / "domains", data / "agents/framework/domains")
+        self.config = data / "config"
+        self.env = dict(os.environ, XDG_DATA_HOME=str(data), XDG_CONFIG_HOME=str(self.config))
 
-    def invoke(self, raw):
+    def invoke(self, raw, *args):
         return subprocess.run(
-            [sys.executable, "-B", str(SOURCE / "bin/build-subagent-prompt")],
+            [sys.executable, "-B", str(SOURCE / "bin/build-subagent-prompt"), *args],
             input=raw, env=self.env, capture_output=True, text=True,
         )
 
@@ -104,3 +106,35 @@ class PromptBuilderTests(unittest.TestCase):
         result = self.invoke(json.dumps(request))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("### Domains\n\n[]", result.stdout)
+
+    def test_local_role_discovery_and_rendering_with_shipped_domain(self):
+        roles = self.config / "agents/roles"
+        roles.mkdir(parents=True)
+        (roles / "release-reviewer.md").write_text("# Release Reviewer\n\nReview release readiness.")
+        (roles / "release-reviewer.json").write_text(json.dumps({
+            "required": {"release": "Release", "scope": "Review scope"}, "optional": {},
+        }))
+        listing = self.invoke("", "roles", "list")
+        self.assertEqual(listing.returncode, 0, listing.stderr)
+        self.assertIn("release-reviewer", [item["id"] for item in json.loads(listing.stdout)])
+        detail = self.invoke("", "roles", "describe", "release-reviewer")
+        self.assertEqual(detail.returncode, 0, detail.stderr)
+        self.assertIn("allowed_actions", json.loads(detail.stdout)["required"])
+        result = self.invoke(json.dumps({
+            "role": "release-reviewer",
+            "brief": {"release": "Candidate", "scope": "Fixture", "allowed_actions": "Read only"},
+            "domains": ["software-design", "software-design"],
+        }))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith("# Release Reviewer"))
+        self.assertEqual(result.stdout.count("# Software design"), 1)
+        self.assertIn("### Release\n\nCandidate", result.stdout)
+
+    def test_domain_collisions_fail_without_choosing_an_override(self):
+        domains = self.config / "agents/domains"
+        domains.mkdir(parents=True)
+        (domains / "software-design.md").write_text("# Duplicate")
+        result = self.invoke("", "domains", "list")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Duplicate domains ID software-design", result.stderr)
+        self.assertEqual(result.stdout, "")

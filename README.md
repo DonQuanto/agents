@@ -12,12 +12,13 @@ tools, permissions, and worker launching.
 
 - `AGENTS.md`: project context and contributor workflow for agents.
 - `framework/AGENTS.md`: shared startup instructions.
-- `skills/`: Delegate and Executive orchestration workflows.
+- `skills/`: Delegate and Executive orchestration, plus installation maintenance.
 - `roles/`: Orchestrator, Executive orchestrator, Scout, Coder, and Reviewer.
 - `domains/`: software-design and AWS-infrastructure profiles.
 - `bin/agents`: the public launcher for the installed commands.
-- `bin/build-subagent-prompt`: JSON brief validation and Markdown rendering.
-- `bin/sync-agent-skills`: harness discovery link synchronization.
+- `skills/delegate/scripts/build-subagent-prompt`: JSON brief validation and
+  Markdown rendering, also available through the `agents` CLI.
+- `skills/maintenance/scripts/`: the `agents` dispatcher and harness skill sync.
 - `install.sh`: framework deployment, command entry points, and discovery links.
 - `VERSION`: the development version in a checkout or the version in a release archive.
 - `todo.md`: future work.
@@ -237,6 +238,36 @@ and requests for additional authority to their parent.
 The shared startup instructions load user-owned policies from the personal
 configuration directory. Framework updates must preserve those policies.
 
+## Discover roles and domains
+
+```sh
+agents roles list
+agents roles describe reviewer
+agents domains list
+agents domains describe software-design
+```
+
+Both catalogs read installed framework definitions and personal definitions
+from `$XDG_CONFIG_HOME/agents/{roles,domains}` (default `~/.config/agents`).
+Use a lowercase filename stem as the ID and put a short description in
+the first paragraph after the Markdown title. Duplicate IDs within a
+catalog produce an error.
+
+A domain is a Markdown file. A worker role pairs Markdown instructions
+with a JSON file of the same name. The JSON contains `required` and
+`optional` objects mapping brief field IDs to their display labels.
+For example, `release-reviewer.json` could contain:
+
+```json
+{
+  "required": {"artifact": "Artifact to review", "scope": "Review scope"},
+  "optional": {"known_risks": "Known risks"}
+}
+```
+
+The builder always requires `allowed_actions`. Role and domain documents
+provide instructions within the authority granted to the worker.
+
 ## Build a worker assignment
 
 The builder reads one JSON object from stdin and writes Markdown to stdout:
@@ -256,9 +287,13 @@ The builder reads one JSON object from stdin and writes Markdown to stdout:
 JSON
 ```
 
-Supported builder roles are `orchestrator`, `scout`, `coder`, and `reviewer`.
+Shipped builder roles are `orchestrator`, `scout`, `coder`, and `reviewer`.
 Each role defines its brief fields. All supplied brief values must be
 nonempty strings, and every brief requires `allowed_actions`.
+
+Add a top-level `"domains": ["software-design"]` to include domain guidance
+in the rendered assignment. The builder resolves each selected profile
+and includes it once, in the order requested.
 
 For a child orchestrator, supply `domains` as a JSON array encoded in a
 string, for example `"domains": "[\"software-design\"]"`. Use `"[]"`

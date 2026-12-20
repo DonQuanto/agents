@@ -1,0 +1,12 @@
+{
+  "required": {
+    "objective": "Objective",
+    "scope": "Scope and constraints",
+    "deliverable": "Expected handoff",
+    "domains": "Domains"
+  },
+  "optional": {
+    "background": "Background",
+    "scratch_path": "Scratch path"
+  }
+}

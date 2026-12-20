@@ -27,8 +27,10 @@ Help me design an export API and decide how it should run on AWS.
 
 When the list is omitted or empty, use the general orchestrator workflow.
 Domain names must start with a lowercase letter and contain only lowercase
-letters, digits, and hyphens. Read `domains/<name>.md` for each unique
-name in the framework directory. If a requested profile is unavailable,
+letters, digits, and hyphens. Use `~/.local/bin/agents domains list` to
+discover profiles and `~/.local/bin/agents domains describe NAME` to read
+each selected profile.
+If a requested profile is unavailable,
 tell the user and ask for clarification if the missing guidance materially
 affects the task.
 
@@ -50,14 +52,20 @@ additional tool permissions or approval.
 ## Delegate work
 
 Apply the orchestrator role's delegation criteria. For work you choose
-to delegate, read `roles/<role>.md` for the brief fields. Include the
-relevant project and domain context in a self-contained brief. Set
+to delegate, use `~/.local/bin/agents roles list` to discover worker roles
+and `~/.local/bin/agents roles describe ROLE` for the brief fields. Include the relevant
+project context in a self-contained brief. Pass selected profiles in
+the builder request's optional top-level `domains` array when the worker
+needs their guidance. Set
 `allowed_actions` to the actions you can delegate under the shared
 approvals policy and the user's specific approvals.
 
 Send a JSON object with `role` and `brief` to
-`~/.local/bin/agents build-subagent-prompt` on standard input. Resolve validation
-errors before launching. Use the rendered Markdown as the initial worker
+[`scripts/build-subagent-prompt`](scripts/build-subagent-prompt) on standard
+input. Resolve that path relative to this skill's directory when running
+it from a project checkout. The same builder is available through
+`~/.local/bin/agents build-subagent-prompt`. Resolve validation errors
+before launching. Use the rendered Markdown as the initial worker
 assignment. Start with a self-contained brief and pass parent history
 only when the assignment needs it.
 
