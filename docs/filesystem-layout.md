@@ -52,3 +52,10 @@ Parents retain required handoffs outside the worker cache. The harness
 cleans worker caches on termination and sweeps orphaned caches after
 crashes. These are planned lifecycle rules, not implemented cleanup.
 See the [memory principles](context-and-memory.md) for ownership and retention.
+
+Local project notes live in `$XDG_DATA_HOME/agents/memory/projects.sqlite3`
+(default `~/.local/share/agents/memory/projects.sqlite3`). From a Git
+checkout, use `agents project-memory save NOTE --source REFERENCE` and
+`agents project-memory recall QUERY`. Recall returns up to five matching
+notes as JSON. Each resolved checkout path has its own notes, including
+separate worktrees. Moving a checkout changes its lookup key.

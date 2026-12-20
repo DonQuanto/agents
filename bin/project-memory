@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Save and recall local project notes."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import subprocess
+import sys
+from contextlib import closing
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    save = commands.add_parser("save")
+    save.add_argument("note")
+    save.add_argument("--source", required=True)
+    recall = commands.add_parser("recall")
+    recall.add_argument("query")
+    args = parser.parse_args()
+
+    root = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                          capture_output=True, text=True, check=True).stdout.rstrip("\n")
+    project = str(Path(root).resolve())
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    if not data.is_absolute():
+        data = Path.home() / ".local/share"
+    directory = data / "agents" / "memory"
+    os.umask(0o077)
+    directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with closing(sqlite3.connect(directory / "projects.sqlite3")) as database, database:
+        database.execute(
+            "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, project TEXT NOT NULL, "
+            "note TEXT NOT NULL, source TEXT NOT NULL, saved_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+        )
+        if args.command == "save":
+            if not args.note.strip() or not args.source.strip():
+                parser.error("note and source must be nonempty")
+            database.execute("INSERT INTO notes(project, note, source) VALUES (?, ?, ?)",
+                             (project, args.note, args.source))
+        else:
+            words = set(re.findall(r"\w+", args.query.casefold()))
+            matches = []
+            for note, source, saved_at in database.execute(
+                "SELECT note, source, saved_at FROM notes WHERE project = ? ORDER BY id DESC",
+                (project,),
+            ):
+                score = len(words.intersection(re.findall(r"\w+", (note + " " + source).casefold())))
+                if score:
+                    matches.append((score, {"note": note, "source": source, "saved_at": saved_at}))
+            matches.sort(key=lambda match: match[0], reverse=True)
+            print(json.dumps([note for _, note in matches[:5]]))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError:
+        sys.exit("Project memory requires a Git checkout.")
+    except (OSError, sqlite3.Error) as error:
+        sys.exit(f"Project memory: {error}")

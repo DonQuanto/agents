@@ -63,3 +63,12 @@ user policies and harness permissions.
 Memory and cleanup are currently design commitments. Human-created agents
 will resume from state; all delegated workers, including child orchestrators,
 will be ephemeral and use cache. Do not claim these mechanisms are implemented.
+
+## Project notes
+
+When working on a recurring problem, use `agents project-memory recall QUERY`
+from the checkout to look for earlier findings. Verify any recalled claim
+against its source. Save reusable findings with
+`agents project-memory save NOTE --source REFERENCE`. Keep notes free of
+secrets. These local notes persist across sessions and are scoped to the
+resolved Git checkout path.

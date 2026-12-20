@@ -14,7 +14,7 @@ ASSETS = (
     "README.md", "LICENSE", "VERSION", "todo.md",
 )
 LAUNCHER = "agents"
-EXECUTABLES = (LAUNCHER, "build-subagent-prompt", "sync-agent-skills")
+EXECUTABLES = (LAUNCHER, "build-subagent-prompt", "sync-agent-skills", "project-memory")
 INSTALL_RECEIPT = "install.json"
 
 

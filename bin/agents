@@ -14,6 +14,7 @@ Usage: agents <command> [options]
 Commands:
   build-subagent-prompt  Render a worker brief from JSON on standard input
   sync-skills           Synchronize harness skill links
+  project-memory       Save and recall local project notes
 
 Pass --help after sync-skills for its options.
 EOF
@@ -25,6 +26,9 @@ case "${1:-}" in
     ;;
   sync-skills)
     helper="sync-agent-skills"
+    ;;
+  project-memory)
+    helper="project-memory"
     ;;
   help|--help|-h|"")
     usage
