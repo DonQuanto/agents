@@ -22,8 +22,10 @@ class InstallationTests(unittest.TestCase):
         self.repo.mkdir()
         for name in ("framework", "roles", "bin", "domains", "docs"):
             shutil.copytree(SOURCE / name, self.repo / name)
-        for name in ("README.md", "LICENSE", "VERSION", "todo.md"):
+        for name in ("README.md", "LICENSE", "CHANGELOG.md", "version.txt", "todo.md"):
             shutil.copy2(SOURCE / name, self.repo / name)
+        if (SOURCE / "VERSION").is_file():
+            shutil.copy2(SOURCE / "VERSION", self.repo / "VERSION")
         for name in ("delegate", "executive", "maintenance"):
             shutil.copytree(SOURCE / "skills" / name, self.repo / "skills" / name)
         shutil.copy2(SOURCE / "install.sh", self.repo / "install.sh")
@@ -61,7 +63,10 @@ class InstallationTests(unittest.TestCase):
         self.assertFalse(self.config.is_symlink())
         self.assertFalse((self.config / "config.json").exists())
         self.assertTrue((self.installed / "roles/scout.md").is_file())
-        self.assertEqual((self.installed / "VERSION").read_bytes(), (self.repo / "VERSION").read_bytes())
+        packaged = self.repo / "VERSION"
+        expected_version = (packaged.read_text().strip() if packaged.is_file()
+                            else self.repo.joinpath("version.txt").read_text().strip() + "-dev")
+        self.assertEqual((self.installed / "VERSION").read_text().strip(), expected_version)
         self.assertEqual(json.loads(self.receipt.read_text()), {
             "install_dir": str(self.installed),
             "bin_dir": str(self.launcher.parent),

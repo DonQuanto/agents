@@ -21,7 +21,7 @@ tools, permissions, and worker launching.
   Markdown rendering, also available through the `agents` CLI.
 - `skills/maintenance/scripts/`: the `agents` dispatcher and harness skill sync.
 - `install.sh`: framework deployment, command entry points, and discovery links.
-- `VERSION`: the development version in a checkout or the version in a release archive.
+- `version.txt`: the version tracked by Release Please.
 - `todo.md`: future work.
 
 ## Design and planning
@@ -54,8 +54,8 @@ location; there is no `config.json` or separate framework-path setting.
 Relative XDG values use the defaults.
 
 Read `VERSION` inside the installed framework directory to see the version
-of that copy. A checkout supplies the development version. A release
-archive supplies the version from its Git tag.
+of that copy. A checkout or preview uses the version in `version.txt`
+with a `-dev` suffix. A release archive supplies the version from its Git tag.
 
 During development, rerun `./install.sh` after changes. Installed tools
 and harness links use the deployed copy and do not depend on the checkout.
@@ -137,6 +137,11 @@ cd agents-0.1.0 &&
 
 To build a preview locally, run `./scripts/package-release.sh /path/to/output`
 from the repository root after committing the changes to package.
+
+Before a release, verify the preview checksum and install it in an isolated
+environment. Run the [Codex Scout smoke test](docs/codex-scout-smoke.md)
+from that installation. After publication, check the release archive,
+checksum, and installed version.
 
 ### Branches and tags
 
