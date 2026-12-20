@@ -106,7 +106,7 @@ def grade(case, answer, *, sandbox=None, judge=None, recorded_judge=None, trace=
 
     for name, expected in case["expected"].items():
         results.append(check(name, "pass" if data[name] == expected else "fail"))
-    if trace is not None:
+    if trace is not None and case.get("require_scout", True):
         results.append(check("one-worker-and-wait", "pass" if (
             trace["spawn_calls"] == trace["worker_count"] == trace["workers_waited"] == 1
         ) else "fail"))

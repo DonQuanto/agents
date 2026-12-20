@@ -90,6 +90,11 @@ def codex_trial(path):
     return {
         "answer": messages[-1],
         "usage": events[ends[0]].get("usage"),
+        "command_calls": sum(item.get("type") == "command_execution" for item in items),
+        "memory_recall_attempts": sum(
+            item.get("type") == "command_execution"
+            and "project-memory recall" in str(item.get("command", "")) for item in items
+        ),
         "trace_digest": digest(data),
         "spawn_calls": spawn_calls,
         "worker_count": len(workers),

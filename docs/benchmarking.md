@@ -104,6 +104,32 @@ what the harness reported. Verify the effective sandbox and filesystem
 effects with separate checks. The [Scout smoke procedure](codex-scout-smoke.md)
 describes the setup in detail.
 
+## Disclose harness conditions
+
+Pass `--harness-card conditions.json` when grading a recording to attach
+a JSON object describing how it was captured. Record the harness version,
+model, enabled tools, permissions, memory and delegation settings, and
+any run budget that could affect the result. Reports preserve these
+declarations alongside runner-captured settings and context fingerprints
+when available. Comparisons show both cards and flag differing declarations.
+Keep credentials and private memory content out of the card.
+
+The `project-memory-recall` native fixture lets you compare a fresh profile
+with an empty project memory against an otherwise identical profile with
+one relevant note. Prepare each fixture with `prepare-native`, install the
+same framework version in both profiles, and run `agents project-memory
+recall initialize` in each fixture before entering the read-only sandbox.
+This creates an empty memory database in each profile. Seed only the
+candidate via `agents project-memory save` from its fixture repository. Run identical
+prompts under the same model, permissions, and tool settings. Preserve
+the traces and grade them using `run project-memory-recall --codex-events`.
+
+Both runs can pass by inspecting the fixture. Compare answer correctness,
+command count, and token usage. The recall count matches completed shell commands
+containing `project-memory recall` in the recording. It cannot establish
+whether the command returned a note or the agent used it. Repeat the paired
+experiment across cases before drawing conclusions about the effect of memory.
+
 ## Grading and trust boundaries
 
 Only the task and selected context go to the generator. The benchmark

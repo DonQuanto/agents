@@ -111,6 +111,34 @@ class BenchmarkTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one successful Codex turn"):
                 codex_trial(recording)
 
+    def test_native_project_memory_scores_answer_and_records_recall_independently(self):
+        events = [
+            {"type": "turn.started"},
+            {"type": "item.completed", "item": {"type": "command_execution",
+                                                 "command": "agents project-memory recall", "exit_code": 0}},
+            {"type": "item.completed", "item": {"type": "command_execution",
+                                                 "command": "agents project-memory recall", "exit_code": 1}},
+            {"type": "item.completed", "item": {"type": "agent_message", "text":
+                '{"field":"Config.Volumes","disposition":"accept","evidence":"test_inspect_image.py:3"}'}},
+            {"type": "turn.completed"},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            recording = Path(directory) / "events.jsonl"
+            recording.write_text("\n".join(json.dumps(event) for event in events), encoding="utf-8")
+            card = Path(directory) / "card.json"
+            card.write_text('{"memory_seeded": true}', encoding="utf-8")
+            args = argparse.Namespace(case="project-memory-recall", trials=1, judge_model=None,
+                                      model=None, replay=None, codex_events=recording,
+                                      native_version="codex test", label=None, image=None, harness_card=card)
+            report = run_case(args, self.cases[args.case])
+            self.assertEqual(report["counts"]["pass"], 1)
+            comparison = compare_reports(report, report)
+            self.assertTrue(comparison["declared_conditions_match"])
+            self.assertEqual(comparison["candidate"]["harness_card"]["declared"], {"memory_seeded": True})
+            trial = comparison["candidate"]["trials"][0]
+            self.assertEqual(trial["command_calls"], 2)
+            self.assertEqual(trial["memory_recall_attempts"], 2)
+
     def test_compare_requires_same_case_definition_and_mode(self):
         args = argparse.Namespace(case="scout-citations", trials=1, judge_model=None, model=None,
                                   replay=REPLAYS / "scout-citations-good.json", codex_events=None,
