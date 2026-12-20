@@ -136,6 +136,48 @@ cd agents-0.1.0 &&
 To build a preview locally, run `./scripts/package-release.sh /path/to/output`
 from the repository root after committing the changes to package.
 
+### Branches and tags
+
+Use `MAJOR.MINOR.PATCH` versions and prefix Git release tags with `v`.
+
+- **PATCH** is a backward-compatible fix for an existing release series.
+- **MINOR** adds a feature. Before `1.0.0`, breaking changes also use a
+  minor bump and include migration guidance in the release notes.
+- **MAJOR** marks a breaking change to the stable public contract after
+  `1.0.0`. The first stable release establishes that contract.
+
+For example, after `0.2.0`, adding project memory calls for `0.3.0`.
+A compatible bug fix for that series would be `0.3.1`.
+
+Develop the next feature release on `main`. Release Please opens or updates
+a release PR as release-worthy commits land. Test the PR branch with a
+manual **Package release** preview and review the proposed version and
+changelog before merging. After the merge, Release Please creates a tag
+and draft release. The same Actions run packages and tests the tagged
+source, uploads the archive and checksum, and publishes the draft.
+
+Enable GitHub Actions to create pull requests in the repository settings.
+Release Please uses the built-in token, so its PR creation does not start
+other workflows automatically. For a failed package or upload, rerun the
+failed job or dispatch **Package release** with the existing draft tag.
+The existing signed-tag path is also available for manual releases.
+
+The Release Please manifest and `version.txt` track the proposed release
+version. The tag still supplies the installed archive's `VERSION`.
+
+Create a maintenance branch when a released series needs a patch while
+`main` is preparing the next version. For example, start `release/0.1`
+from `v0.1.0` to maintain the `0.1.x` series. Keep the branch focused on
+fixes. When a fix also applies to `main`, land it there first and backport
+it. Review maintenance PRs for fixes only. Release Please uses a patch-only
+version strategy on `release/*`, so merging that branch's release PR
+produces a patch such as `v0.1.1`. Maintenance releases leave GitHub's
+Latest designation with the main release line.
+
+Include any required fixes to release tooling on the maintenance branch
+before cutting a patch. The tagged commit supplies both the package source
+and the release workflow.
+
 ## Synchronize skills
 
 Preview changes, then apply them:

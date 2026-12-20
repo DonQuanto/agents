@@ -2,12 +2,32 @@ name: Package release
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Retry packaging an existing draft release tag (empty for preview)
+        type: string
+        default: ''
+      latest:
+        description: Mark the published draft as latest
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      latest:
+        type: boolean
+        required: true
   push:
     tags:
       - 'v*'
 
 permissions:
   contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   package:
@@ -18,6 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -26,8 +47,8 @@ jobs:
         shell: bash
         run: |
           output_dir="$RUNNER_TEMP/agents-package"
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
-            ./scripts/package-release.sh "$output_dir" "$GITHUB_REF_NAME"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            ./scripts/package-release.sh "$output_dir" "$RELEASE_TAG"
           else
             ./scripts/package-release.sh "$output_dir"
           fi
@@ -42,9 +63,9 @@ jobs:
           test_dir=$(mktemp -d)
           tar -xzf "${archives[0]}" -C "$test_dir"
           cd "$test_dir/${archives[0]%.tar.gz}"
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag &&
-                $(<VERSION) != "${GITHUB_REF_NAME#v}" ]]; then
-            printf 'Packaged VERSION must match release tag %s.\n' "$GITHUB_REF_NAME" >&2
+          if [[ -n "$RELEASE_TAG" &&
+                $(<VERSION) != "${RELEASE_TAG#v}" ]]; then
+            printf 'Packaged VERSION must match release tag %s.\n' "$RELEASE_TAG" >&2
             exit 1
           fi
           test -x install.sh
@@ -61,7 +82,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: inputs.release_tag || (github.event_name == 'push' && github.ref_type == 'tag')
     needs: package
     runs-on: ubuntu-24.04
     permissions:
@@ -77,9 +98,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          EXISTING_DRAFT: ${{ !!inputs.release_tag }}
+          MARK_LATEST: ${{ inputs.latest || false }}
           TESTED_COMMIT: ${{ needs.package.outputs.commit }}
         run: |
-          tag_ref="refs/tags/$GITHUB_REF_NAME"
+          tag_ref="refs/tags/$RELEASE_TAG"
           tag_commit=$(
             git -c 'credential.helper=!gh auth git-credential' \
               ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$tag_ref" "$tag_ref^{}" |
@@ -90,11 +113,18 @@ jobs:
               '
           )
           if [[ "$tag_commit" != "$TESTED_COMMIT" ]]; then
-            printf 'Tag %s no longer points to the tested commit.\n' "$GITHUB_REF_NAME" >&2
+            printf 'Tag %s no longer points to the tested commit.\n' "$RELEASE_TAG" >&2
             exit 1
           fi
 
           cd "$RUNNER_TEMP/agents-release"
           shasum -a 256 -c SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" ./*.tar.gz SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Agents $GITHUB_REF_NAME" --generate-notes
+          if [[ "$EXISTING_DRAFT" == true ]]; then
+            draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
+            [[ "$draft" == true ]]
+            gh release upload "$RELEASE_TAG" ./*.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$MARK_LATEST"
+          else
+            gh release create "$RELEASE_TAG" ./*.tar.gz SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --verify-tag --title "Agents $RELEASE_TAG" --generate-notes
+          fi
