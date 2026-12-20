@@ -4,7 +4,7 @@ The v0.2.0 scope is a runner for testing framework behavior. Its first
 fixtures use software development tasks. The runner owns cases, scoring,
 and reports. It can make a tool-free model call or assess evidence from an
 existing harness. The project can use the same case and report boundaries
-when it grows into its own harness.
+across the harnesses the context library supports.
 
 ## What to test
 

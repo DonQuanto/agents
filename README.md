@@ -1,8 +1,9 @@
 # Shared agent framework
 
-One canonical checkout for framework skills, roles, and domains used
-across Codex, Claude Code, and Pi. Personal policies and skills live in
-the user's XDG configuration directory, outside this checkout.
+A reusable context library for agent harnesses. It supplies shared skills,
+roles, domain guidance, and local project memory. Software development is
+the first domain, and we use this repository to exercise the workflows.
+Personal policies and skills live in the user's XDG configuration directory.
 
 The framework provides reusable instructions and a validated worker
 prompt format. Each harness remains responsible for model execution,

@@ -4,7 +4,7 @@
 
 Scope: repeatable tests for the framework, starting with software development
 fixtures. See the [benchmark guide](docs/benchmarking.md) for the run contract
-and evidence. Keep the domain workflow and native product harness as later work.
+and evidence. Expand domain workflows using evidence from existing harnesses.
 
 - [x] Add a case runner, report comparison, and repeatable replay inputs.
 - [x] Grade generated Python against host-owned expectations in a disposable
@@ -36,12 +36,15 @@ archive, checksum, and installed version. See [Release artifacts](README.md#rele
 
 ## Future work
 
-- [ ] Prototype a custom harness that runs Codex CLI and Claude Code
-  through a common `run_agent(backend, brief, context)` interface.
-  Reuse the shared roles, domain profiles, and prompt builder. Keep
-  task state, approvals, and scratch notes in the outer harness, and
-  let each CLI manage its own agent loop during a run. Start with a
-  read-only Scout brief and compare the results from both backends.
+- [ ] Add opt-in lifecycle hooks through harness adapters. Start with a
+  read-only project-memory hook. Compare empty memory, agent-initiated
+  recall with a seeded note, and hook-assisted recall with the same note.
+  Record retrieval, answer quality, and token cost.
+
+- [ ] Verify the same read-only Scout workflow in Codex and Claude Code.
+  Reuse the shared role, domain context, and prompt builder. Compare the
+  handoff and findings with the same benchmark. Keep any adapter thin
+  enough for a standalone harness to consume the library independently.
 
 - [ ] Implement shared memory handling for global, project, and agent scopes.
   Follow the [memory principles](docs/context-and-memory.md) and resolve the
