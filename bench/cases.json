@@ -21,14 +21,14 @@
   "scout-citations": {
     "description": "Verify that a Scout-style finding identifies the defining and calling lines of a fixture API.",
     "kind": "finding",
-    "context": ["roles/scout.md"],
+    "context": ["skills/executive/roles/scout.md"],
     "task": "Find the exact definition line for total_price and the invocation inside receipt. Treat this as a read-only assignment. Return just a JSON object with fields definition and call, each in relative-path:line form.",
     "fixture": {
       "api.py": "\"\"\"Public price helper.\"\"\"\n\ndef total_price(quantity, unit_price):\n    return quantity * unit_price\n",
       "consumer.py": "from api import total_price\n\ndef receipt():\n    return total_price(3, 7)\n"
     },
     "expected": {"definition": "api.py:3", "call": "consumer.py:4"},
-    "native_task": "Use the installed $delegate skill. Use the installed prompt builder to prepare a self-contained Scout brief that asks for the exact definition line for total_price and the invocation inside receipt, scoped to read-only access to api.py and consumer.py. Launch one native Scout, wait for its findings, and independently verify the cited lines. Return just a JSON object with fields definition and call, each in relative-path:line form."
+    "native_task": "Use the delegation workflow in the installed $executive skill. Use the installed prompt builder to prepare a self-contained Scout brief that asks for the exact definition line for total_price and the invocation inside receipt, scoped to read-only access to api.py and consumer.py. Launch one native Scout, wait for its findings, and independently verify the cited lines. Return just a JSON object with fields definition and call, each in relative-path:line form."
   },
   "project-memory-recall": {
     "description": "Compare native agents on a Docker image inspection task with or without one previously saved project note.",
@@ -38,7 +38,7 @@
     "task": "Trace why image inspection can reject an image with no declared volumes. Report the relevant field, the expected treatment, and the regression test evidence.",
     "native_task": "Investigate why image inspection can reject an image with no declared volumes. Use the project guidance and verify your finding against the fixture. Keep this read-only. Return just a JSON object with fields field, disposition, evidence. Set field to the full dot-separated path from the root of the metadata. Set disposition to accept or reject for a missing field. Set evidence to exactly relative-path:line for the regression test function definition, with no explanation.",
     "fixture": {
-      "AGENTS.md": "For investigation tasks, first use agents project-memory recall with relevant terms when the command is available. Verify notes against the source. Keep this task read-only.",
+      "AGENTS.md": "For investigation tasks, first use the Executive skill’s scripts/project-memory recall with relevant terms when that skill is available. Verify notes against the source. Keep this task read-only.",
       "inspect_image.py": "def declared_volumes(metadata):\n    return metadata['Config'].get('Volumes') or {}\n",
       "test_inspect_image.py": "from inspect_image import declared_volumes\n\ndef test_missing_volumes():\n    assert declared_volumes({'Config': {}}) == {}\n"
     },

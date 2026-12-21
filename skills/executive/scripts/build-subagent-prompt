@@ -15,15 +15,12 @@ def xdg_directory(variable, default):
     return path if path.is_absolute() else default
 
 
-def framework_directory():
-    return xdg_directory(
-        "XDG_DATA_HOME", Path.home() / ".local/share"
-    ) / "agents/framework"
+SKILL_ROOT = Path(__file__).resolve().parents[1]
 
 def catalog(kind):
     config = xdg_directory("XDG_CONFIG_HOME", Path.home() / ".config") / "agents"
     entries = {}
-    for root in (framework_directory(), config):
+    for root in (SKILL_ROOT, config):
         directory = (root / kind).resolve()
         for path in sorted(directory.glob("*.md")):
             if not re.fullmatch(NAME_PATTERN, path.stem):

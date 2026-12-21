@@ -1,8 +1,3 @@
----
-name: delegate
-description: Coordinate work through the shared orchestrator role, optionally with named domain profiles. Use when invoked as $delegate or when the user requests this delegation workflow.
----
-
 # Delegate
 
 ## Load the orchestrator and domains
@@ -11,15 +6,13 @@ Locate personal configuration at `$XDG_CONFIG_HOME/agents`, defaulting to
 `~/.config/agents`. Ignore relative XDG values and use the default. Read
 the user's policies under `policies/` there.
 
-Locate the framework at `$XDG_DATA_HOME/agents/framework`, defaulting to
-`~/.local/share/agents/framework`. Ignore relative XDG values and use the
-default. There is no separate framework-path configuration.
-Read `roles/orchestrator.md` from the framework directory.
+Read the bundled [orchestrator role](../roles/orchestrator.md).
 
 Accept the task and an optional list of domain names. For example:
 
 ```text
-$delegate
+$executive
+Delegate this assignment.
 domains: [software-design, aws-infrastructure]
 
 Help me design an export API and decide how it should run on AWS.
@@ -27,8 +20,8 @@ Help me design an export API and decide how it should run on AWS.
 
 When the list is omitted or empty, use the general orchestrator workflow.
 Domain names must start with a lowercase letter and contain only lowercase
-letters, digits, and hyphens. Use `~/.local/bin/agents domains list` to
-discover profiles and `~/.local/bin/agents domains describe NAME` to read
+letters, digits, and hyphens. Use `scripts/build-subagent-prompt domains list` to
+discover profiles and `scripts/build-subagent-prompt domains describe NAME` to read
 each selected profile.
 If a requested profile is unavailable,
 tell the user and ask for clarification if the missing guidance materially
@@ -52,8 +45,8 @@ additional tool permissions or approval.
 ## Delegate work
 
 Apply the orchestrator role's delegation criteria. For work you choose
-to delegate, use `~/.local/bin/agents roles list` to discover worker roles
-and `~/.local/bin/agents roles describe ROLE` for the brief fields. Include the relevant
+to delegate, use `scripts/build-subagent-prompt roles list` to discover worker roles
+and `scripts/build-subagent-prompt roles describe ROLE` for the brief fields. Include the relevant
 project context in a self-contained brief. Pass selected profiles in
 the builder request's optional top-level `domains` array when the worker
 needs their guidance. Set
@@ -61,10 +54,9 @@ needs their guidance. Set
 approvals policy and the user's specific approvals.
 
 Send a JSON object with `role` and `brief` to
-[`scripts/build-subagent-prompt`](scripts/build-subagent-prompt) on standard
-input. Resolve that path relative to this skill's directory when running
-it from a project checkout. The same builder is available through
-`~/.local/bin/agents build-subagent-prompt`. Resolve validation errors
+[`scripts/build-subagent-prompt`](../scripts/build-subagent-prompt) on standard
+input. Resolve all script paths relative to the Executive skill directory.
+Resolve validation errors
 before launching. Use the rendered Markdown as the initial worker
 assignment. Start with a self-contained brief and pass parent history
 only when the assignment needs it.
@@ -74,7 +66,7 @@ assigned domain names as a JSON array string in `brief.domains`. Pass
 the relevant domain-loading and launch guidance with the assignment.
 
 Use the current harness's documented launch mechanism. In Codex, see
-[Codex launch instructions](references/codex.md). In another harness,
+[Codex launch instructions](codex.md). In another harness,
 use its available worker tools when you can preserve the brief and its
 action boundaries. If you cannot verify that, handle the work directly
 within the authorized scope or report the limitation.

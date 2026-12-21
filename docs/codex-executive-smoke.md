@@ -5,8 +5,8 @@ chooses to delegate a review without a second invocation.
 
 ## Set up the fixture
 
-Install the framework into a temporary home and isolated XDG directories
-using the [Codex Scout setup](codex-scout-smoke.md#reproduce).
+Copy Executive into a test profile with a temporary home and isolated
+XDG directories using the [Codex Scout setup](codex-scout-smoke.md#reproduce).
 Use an authenticated test profile with read-only sandboxing, approval
 policy `never`, and web search, apps, and plugins disabled. Keep the
 parent session available for the two turns.

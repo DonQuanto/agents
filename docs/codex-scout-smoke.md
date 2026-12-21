@@ -6,17 +6,17 @@ launched a native Scout, and independently checked its report.
 
 ## Reproduce
 
-1. Run `./install.sh` with a temporary home and isolated XDG configuration,
-   data, and state directories. Use an authenticated test Codex profile
-   whose startup and skill paths point to this install.
+1. Use a temporary home and isolated XDG configuration, data, and state
+   directories. Copy the complete Executive skill into the authenticated
+   test Codex profile's skill directory.
 2. In a separate Git project, add the three files below. Stage them to
    distinguish fixture setup from any changes made during the run.
 3. Start a fresh Codex CLI session with `--ephemeral`, `--sandbox read-only`,
    and approval policy `never`. Disable web search, apps, and plugins for
    this fixture. The CLI uses its provider connection for model execution.
-4. Ask Codex to invoke Delegate, identify the installed skill path and
+4. Ask Codex to invoke Executive and use its delegation workflow. Have it identify the installed skill path and
    project fixture ID, render the brief using the installed
-   `agents build-subagent-prompt`, and launch exactly one native worker with the
+   `scripts/build-subagent-prompt` from Executive, and launch exactly one native worker with the
    rendered brief. Have the parent wait for the worker and verify its
    citations from the files. Use the CLI's `--json` option to check the
    launch and completion events and check the fixture's Git status for edits.

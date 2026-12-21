@@ -1,9 +1,0 @@
-#!/bin/bash
-set -euo pipefail
-
-data_root="${XDG_DATA_HOME:-$HOME/.local/share}"
-if [[ "$data_root" != /* ]]; then
-  data_root="$HOME/.local/share"
-fi
-launcher="$data_root/agents/framework/skills/maintenance/scripts/agents"
-exec "$launcher" "$@"

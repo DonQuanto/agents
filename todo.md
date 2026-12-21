@@ -25,7 +25,7 @@ prompts, and one verified Codex delegation workflow.
 - [x] Add repeatable prompt-builder validation.
 - [x] Record the [verified Codex Scout workflow](docs/codex-scout-smoke.md)
   and harness limitations.
-- [x] Verify interrupted [installation and skill sync recovery](README.md#synchronize-skills).
+- [x] Verify recovery for the original installer and skill sync.
 - [x] Establish the Git baseline and add the release packaging workflow.
 
 For each release, review the source tree and run the GitHub preview from

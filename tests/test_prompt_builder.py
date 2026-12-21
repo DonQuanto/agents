@@ -39,15 +39,17 @@ class PromptBuilderTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="prompt-builder-")
         self.addCleanup(temporary.cleanup)
         data = Path(temporary.name)
-        shutil.copytree(SOURCE / "roles", data / "agents/framework/roles")
-        shutil.copytree(SOURCE / "domains", data / "agents/framework/domains")
+        self.skill = data / "copied skills/executive"
+        shutil.copytree(SOURCE / "skills/executive", self.skill)
         self.config = data / "config"
+        self.project = data / "project"
+        self.project.mkdir()
         self.env = dict(os.environ, XDG_DATA_HOME=str(data), XDG_CONFIG_HOME=str(self.config))
 
     def invoke(self, raw, *args):
         return subprocess.run(
-            [sys.executable, "-B", str(SOURCE / "bin/build-subagent-prompt"), *args],
-            input=raw, env=self.env, capture_output=True, text=True,
+            [sys.executable, "-B", str(self.skill / "scripts/build-subagent-prompt"), *args],
+            input=raw, cwd=self.project, env=self.env, capture_output=True, text=True,
         )
 
     def request(self, role):

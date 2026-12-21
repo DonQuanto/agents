@@ -12,16 +12,10 @@ tools, permissions, and worker launching.
 ## Layout
 
 - `AGENTS.md`: project context and contributor workflow for agents.
-- `framework/AGENTS.md`: shared startup instructions.
-- `skills/`: Delegate and Executive orchestration, plus installation maintenance.
-- `roles/`: Orchestrator, Executive orchestrator, Scout, Coder, and Reviewer.
-- `domains/`: software-design and AWS-infrastructure profiles.
-- `bin/agents`: the public launcher for the installed commands.
-- `skills/delegate/scripts/build-subagent-prompt`: JSON brief validation and
-  Markdown rendering, also available through the `agents` CLI.
-- `skills/maintenance/scripts/`: the `agents` dispatcher and harness skill sync.
-- `install.sh`: framework deployment, command entry points, and discovery links.
-- `VERSION`: the development version in a checkout or the version in a release archive.
+- `skills/executive/`: the standalone Executive skill, including its workflows,
+  roles, domains, and scripts.
+- `scripts/package-release.sh`: build and checksum release archives.
+- `version.txt`: the version tracked by Release Please.
 - `todo.md`: future work.
 
 ## Design and planning
@@ -37,83 +31,15 @@ tools, permissions, and worker launching.
 Keep harness-specific launch mechanics in skill references rather than
 shared role or domain instructions.
 
-## Install
+## Use Executive
 
-Requires Bash and Python 3.9 or later.
-The current setup has been checked on macOS.
+Copy the entire `skills/executive/` directory into a skill directory
+your harness discovers. Keep the contents together. Invoke `$executive`
+and describe the task. The builder uses Python 3.9 or later.
 
-From the development checkout, run:
-
-```sh
-./install.sh
-```
-
-The installer copies framework assets into `$XDG_DATA_HOME/agents/framework`,
-defaulting to `~/.local/share/agents/framework`. Tools always use this XDG
-location; there is no `config.json` or separate framework-path setting.
-Relative XDG values use the defaults.
-
-Read `VERSION` inside the installed framework directory to see the version
-of that copy. A checkout supplies the development version. A release
-archive supplies the version from its Git tag.
-
-During development, rerun `./install.sh` after changes. Installed tools
-and harness links use the deployed copy and do not depend on the checkout.
-The installer owns the entire installed framework directory. An upgrade
-replaces it, discarding local edits and added files inside it.
-`install.json` in the installed directory records `install_dir` (the
-framework directory) and `bin_dir` (the directory containing the public
-launcher). The installer checks those paths before replacing the
-directory and refuses to replace a directory without a matching receipt.
-Keep personal paths outside the installed tree.
-
-Personal policies belong in `policies/` and personal skills in
-`skills/<name>/SKILL.md` under that configuration directory. They are not
-shipped by the framework. Run `agents sync-skills` after adding, moving,
-or removing skills. Skill name conflicts stop synchronization.
-
-The personal configuration directory is a real directory at
-`$XDG_CONFIG_HOME/agents`, defaulting to `~/.config/agents`. Installation
-preserves personal configuration, memory, and execution state.
-
-The installer creates these discovery links:
-
-| Location | Target |
-| --- | --- |
-| `~/.codex/AGENTS.md` | Installed `framework/AGENTS.md` |
-| `~/.claude/CLAUDE.md` | Installed `framework/AGENTS.md` |
-| `~/.pi/agent/AGENTS.md` | Installed `framework/AGENTS.md` |
-| `~/.codex/skills/framework` | Framework `skills/` |
-| `~/.pi/agent/skills/framework` | Framework `skills/` |
-| `~/.codex/skills/personal` | Personal configuration `skills/` |
-| `~/.pi/agent/skills/personal` | Personal configuration `skills/` |
-| `~/.claude/skills/<skill-name>` | Each framework or personal skill directory |
-
-The installer adds one executable link, `~/.local/bin/agents`. The launcher
-dispatches to scripts under `$XDG_DATA_HOME/agents/framework/bin`.
-Add `~/.local/bin` to your PATH or call the launcher by its full path.
-Python 3 must be available on PATH.
-
-Claude Code requires individual links in the tested setup. A discovery
-test with Claude Code 2.1.345 on 2026-12-17 found none of the 11 shared
-skills through a `skills/personal` collection link. Claude's `synced/`
-directory remains application-managed.
-
-Matching links are accepted on repeat runs. Conflicting command entry
-points or skill discovery paths stop installation before deployment.
-Framework files are staged before replacement. The full installation,
-including discovery updates, is not transactional.
-
-After an interrupted install, rerun `./install.sh` from the intended
-checkout. If interruption left `framework` missing, a rerun installs
-a fresh copy. Inspect any leftover `.framework-old-*` or
-`.framework-stage-*` siblings before manually clearing them.
-
-Existing startup files and links are preserved and reported, including
-personal Codex or Claude instructions. Keep custom startup files and
-symlink targets outside the framework directory. The installer also refuses the old
-configuration-directory symlink; migration must preserve personal files
-and update discovery before removing that link.
+The skill reads its workflows, roles, domains, and scripts from its own
+directory. User policies and optional personal roles and domains can
+still live under `$XDG_CONFIG_HOME/agents`.
 
 ## Release artifacts
 
@@ -130,10 +56,10 @@ and install the release:
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
-tar -xzf agents-0.1.0.tar.gz &&
-cd agents-0.1.0 &&
-./install.sh
+tar -xzf agents-0.1.0.tar.gz
 ```
+
+Copy the extracted `skills/executive/` directory to your harness’s skill location.
 
 To build a preview locally, run `./scripts/package-release.sh /path/to/output`
 from the repository root after committing the changes to package.
@@ -165,7 +91,7 @@ failed job or dispatch **Package release** with the existing draft tag.
 The existing signed-tag path is also available for manual releases.
 
 The Release Please manifest and `version.txt` track the proposed release
-version. The tag still supplies the installed archive's `VERSION`.
+version. The tag still supplies the archive's `VERSION`.
 
 Create a maintenance branch when a released series needs a patch while
 `main` is preparing the next version. For example, start `release/0.1`
@@ -180,53 +106,16 @@ Include any required fixes to release tooling on the maintenance branch
 before cutting a patch. The tagged commit supplies both the package source
 and the release workflow.
 
-## Synchronize skills
-
-Preview changes, then apply them:
-
-```sh
-agents sync-skills --dry-run
-agents sync-skills
-```
-
-The installer uses the same skill sync code. It discovers framework and personal
-skills from the XDG locations, creates individual Claude links,
-and checks the Codex and Pi collection links. It runs on demand; there is
-no background watcher.
-
-Only links created by this tool are recorded in
-`$XDG_STATE_HOME/agents/skill-links.json`, defaulting to
-`~/.local/state/agents/skill-links.json`. Matching pre-existing links are
-left unowned, including links from the earlier installer. They require
-manual migration if their targets change or disappear.
-
-Owned links are updated when targets move and removed when skills vanish.
-User replacements, unrelated paths, and Claude's `synced/` directory are
-preserved. Duplicate skill names and occupied discovery paths stop the
-sync before any discovery links change. A dry run writes nothing.
-
-Installation and skill sync share a mutation lock in the state directory.
-Sync records each successful link change before attempting the next.
-After an error, run `agents sync-skills --dry-run`, then rerun sync to
-finish. An abrupt stop or manifest write failure between creating a
-link and recording it can still leave that link unowned. If you can
-confirm the interrupted run created that exact symlink, check its target
-with `readlink`, unlink it, and rerun sync so the tool can record it.
-Leave links of uncertain origin in place. Matching pre-existing links
-remain unowned.
-
-Run isolated installation, prompt-builder, and skill sync checks with:
-
-```sh
-python3 -B -m unittest discover -s tests -v
-```
-
 ## Workflows
 
-Use **Delegate** for direct work, optionally with named domains such as
+Invoke `$executive` to frame a decision, coordinate workstreams, or
+delegate an assignment. For an independent review, Executive can use the
+bundled Reviewer role with the relevant domain guidance.
+
+Ask Executive to delegate work, optionally with named domains such as
 `software-design` or `aws-infrastructure`.
 
-Use **Executive** to frame an uncertain goal and coordinate domain leads.
+Ask Executive to frame an uncertain goal or coordinate domain leads.
 Invoke it once for the objective. It stays active across related turns
 and decides when to delegate each new assignment under the shared
 orchestration and approval rules. See the
@@ -236,19 +125,17 @@ two-turn example.
 The top-level agent owns the user conversation. Workers return findings
 and requests for additional authority to their parent.
 
-The shared startup instructions load user-owned policies from the personal
-configuration directory. Framework updates must preserve those policies.
-
 ## Discover roles and domains
 
 ```sh
-agents roles list
-agents roles describe reviewer
-agents domains list
-agents domains describe software-design
+cd skills/executive
+./scripts/build-subagent-prompt roles list
+./scripts/build-subagent-prompt roles describe reviewer
+./scripts/build-subagent-prompt domains list
+./scripts/build-subagent-prompt domains describe software-design
 ```
 
-Both catalogs read installed framework definitions and personal definitions
+Both catalogs read bundled definitions and personal definitions
 from `$XDG_CONFIG_HOME/agents/{roles,domains}` (default `~/.config/agents`).
 Use a lowercase filename stem as the ID and put a short description in
 the first paragraph after the Markdown title. Duplicate IDs within a
@@ -274,7 +161,7 @@ provide instructions within the authority granted to the worker.
 The builder reads one JSON object from stdin and writes Markdown to stdout:
 
 ```sh
-~/.local/bin/agents build-subagent-prompt <<'JSON'
+skills/executive/scripts/build-subagent-prompt <<'JSON'
 {
   "role": "scout",
   "brief": {
@@ -308,23 +195,10 @@ a sandbox. Harness permissions and user approvals still apply.
 
 ## Harness verification
 
-File-path resolution, live skill discovery, and worker launching are
-separate checks.
-
-| Harness | Evidence so far | Remaining verification |
-| --- | --- | --- |
-| Codex | [Fresh read-only Scout smoke passed](docs/codex-scout-smoke.md) using the deployed framework on Codex CLI 0.178.0 on macOS arm64 | Other execution modes and platforms |
-| Claude Code | Framework and personal skill paths resolve through individual links; grouped discovery failed | Live discovery through individual links and worker launch |
-| Pi | Framework and personal skill paths resolve | Live discovery and worker integration |
-
-Codex launch guidance is in
-`skills/delegate/references/codex.md`. Claude Code launch guidance has
-not yet been added. Pi worker integration is not installed or documented
-in this framework. An earlier Pi startup check encountered a sandbox
-restriction while creating a lock file.
-
-v0.1.0 is an initial framework release, not verified worker-launch
-support across all three harnesses.
+The automated builder tests run against a copied Executive directory.
+The historical [Codex Scout smoke test](docs/codex-scout-smoke.md) records
+a successful worker handoff with the previous installer layout. The
+direct-copy layout still needs a live worker smoke test.
 
 ## License
 
