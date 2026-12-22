@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/DonQuanto/agents/compare/v0.4.0...v0.5.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* Install the complete skills/executive directory via your harness and invoke Executive. Use its bundled scripts in place of the retired installer, skill sync, and global agents command.
+
+### Features
+
+* package Executive as a standalone skill ([aa4cb37](https://github.com/DonQuanto/agents/commit/aa4cb37b3dd098399ba89aa8e1d68f544ca2bf59))
+
 ## [0.4.0](https://github.com/DonQuanto/agents/compare/v0.3.0...v0.4.0) (2026-12-20)
 
 
