@@ -64,6 +64,10 @@ Copy the extracted `skills/executive/` directory to your harness’s skill locat
 To build a preview locally, run `./scripts/package-release.sh /path/to/output`
 from the repository root after committing the changes to package.
 
+Before a release, verify the preview checksum and try the bundled skill
+in an isolated harness profile. Run the [Codex Scout smoke test](docs/codex-scout-smoke.md).
+After publication, check the archive, checksum, and packaged version.
+
 ### Branches and tags
 
 Use `MAJOR.MINOR.PATCH` versions and prefix Git release tags with `v`.

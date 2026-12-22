@@ -1,38 +1,6 @@
-# Agent tooling to-do
+# Agent tooling roadmap
 
-## v0.2.0 evaluation framework
-
-Scope: repeatable tests for the framework, starting with software development
-fixtures. See the [benchmark guide](docs/benchmarking.md) for the run contract
-and evidence. Expand domain workflows using evidence from existing harnesses.
-
-- [x] Add a case runner, report comparison, and repeatable replay inputs.
-- [x] Grade generated Python against host-owned expectations in a disposable
-  sandbox. Record a separate readability rubric score when requested.
-- [x] Grade both citations and handoff events from a recorded native Codex
-  Scout. Run direct context checks through the model adapter.
-- [x] Verify a known passing and failing submission with the Docker oracle
-  and grade a fresh native Scout recording.
-
-## v0.1.0 release
-
-Scope: shared instructions, local installation, validated worker
-prompts, and one verified Codex delegation workflow.
-
-- [x] Move personal policies and nine skills into a real XDG configuration
-  directory. See [migration status and remaining work](docs/implementation-plan.md#personal-configuration-and-xdg-migration).
-- [x] Verify isolated installation, repeat runs, and conflict handling.
-- [x] Add repeatable prompt-builder validation.
-- [x] Record the [verified Codex Scout workflow](docs/codex-scout-smoke.md)
-  and harness limitations.
-- [x] Verify recovery for the original installer and skill sync.
-- [x] Establish the Git baseline and add the release packaging workflow.
-
-For each release, review the source tree and run the GitHub preview from
-the candidate commit. Verify the downloaded checksum and install the
-archive in an isolated environment. Run the [Codex Scout smoke](docs/codex-scout-smoke.md)
-from that installation. Tag the verified commit and check the published
-archive, checksum, and installed version. See [Release artifacts](README.md#release-artifacts).
+See [CHANGELOG.md](CHANGELOG.md) for published releases.
 
 ## Future work
 
