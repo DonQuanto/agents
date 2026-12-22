@@ -7,34 +7,10 @@ The [to-do list](../todo.md) indexes the work. Enduring design belongs in
 
 ## Personal configuration and XDG migration
 
-Status: personal configuration migrated on 2026-12-18. The real XDG
-configuration directory holds policies and nine personal skills. Delegate
-and Executive remain in the framework; the domain profiles are unchanged.
-Framework assets are deployed to `$XDG_DATA_HOME/agents/framework`.
-Startup guidance, the builder, and skill discovery use that fixed XDG
-location. Framework-path configuration has been removed. Development uses
-repeat installation. The installer replaces the owned framework directory
-as a unit. Personal customizations belong outside it.
-Existing personal startup files are preserved.
-
-Isolated tests cover fresh installation, repeat runs, conflict handling,
-XDG resolution, installed updates, checkout independence, and preservation
-of personal files. The local
-migration verified policy and skill file hashes. Harness path resolution
-is verified. The [Codex Scout smoke](codex-scout-smoke.md) verifies live
-discovery and one native read-only worker after migration.
-
-Remaining work:
-
-- Define personal role and domain customization and discovery.
-- Verify live discovery and delegation in Claude Code and Pi as needed.
-
-Skill synchronization is implemented in Python with the standard library.
-The installer shares the code behind `agents sync-skills`. Tests
-cover owned-link cleanup, target moves, conflicts, preservation, and dry
-runs. Pre-existing links remain unowned and are not automatically cleaned
-up. Migration to a compiled language and binary distribution are deferred
-until the tooling is ready to ship.
+Personal policies and optional roles and domains are user configuration.
+Executive is distributed as a complete skill directory. See the
+[filesystem layout](filesystem-layout.md) for private data locations and
+the [README](../README.md#use-executive) for the skill setup.
 
 ## Memory integration
 

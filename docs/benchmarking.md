@@ -57,7 +57,8 @@ tool-free Responses API call per trial. A Python case also accepts an
 optional `--judge-model` for a separate readability call. Run versions of
 a context file from separate checkouts using `--context-root` and keep the
 case, model, and other settings fixed. For example, after choosing a model
-that supports structured output, set `BENCH_MODEL` to its identifier:
+that supports structured output, set `BENCH_MODEL` to its identifier. Both
+checkouts must provide the context paths declared by the case.
 
 ```sh
 python3 -B -m bench.run run scout-citations \
@@ -117,10 +118,11 @@ Keep credentials and private memory content out of the card.
 The `project-memory-recall` native fixture lets you compare a fresh profile
 with an empty project memory against an otherwise identical profile with
 one relevant note. Prepare each fixture with `prepare-native`, install the
-same framework version in both profiles, and run `agents project-memory
-recall initialize` in each fixture before entering the read-only sandbox.
+same Executive version in both profiles, and run its
+`scripts/project-memory recall initialize` in each fixture before entering
+the read-only sandbox.
 This creates an empty memory database in each profile. Seed only the
-candidate via `agents project-memory save` from its fixture repository. Run identical
+candidate via `scripts/project-memory save` from its fixture repository. Run identical
 prompts under the same model, permissions, and tool settings. Preserve
 the traces and grade them using `run project-memory-recall --codex-events`.
 

@@ -68,9 +68,8 @@ jobs:
             printf 'Packaged VERSION must match release tag %s.\n' "$RELEASE_TAG" >&2
             exit 1
           fi
-          test -x install.sh
-          bash -n install.sh
-          bash -n bin/agents
+          test -f skills/executive/SKILL.md
+          test -x skills/executive/scripts/build-subagent-prompt
           python3 -B -m unittest discover -s tests -v
 
       - name: Upload tested package

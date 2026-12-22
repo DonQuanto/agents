@@ -7,7 +7,10 @@ compatibility requirements before choosing an implementation.
 ## Capabilities
 
 - Use architecture-review for decisions about boundaries, dependencies,
-  or migration. Use python or go when the project uses that language.
+  or migration.
+- Check the available skills for language guidance relevant to the code
+  involved in the task. Load a skill when its description matches both
+  the language and the work.
 - Consult the repository's existing contracts, tests, and design decisions.
   Use its documented tools to inspect or validate the relevant artifacts.
 - Ask Scout to trace current behavior and consumers. Ask Coder to produce

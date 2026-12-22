@@ -5,7 +5,7 @@
 This project supplies shared instructions and local tooling for Codex,
 Claude Code, and Pi. Harnesses own model execution, tools, permissions,
 and worker launching. The framework supplies roles, domain profiles,
-orchestration skills, validated worker briefs, installation, and skill sync.
+orchestration guidance and validated worker briefs.
 
 Build a reusable context library with verified harness integrations. A
 standalone harness can consume the library. Software development is the
@@ -36,30 +36,20 @@ Read applicable user policies under `$XDG_CONFIG_HOME/agents/policies`,
 defaulting to `~/.config/agents/policies`. Ignore relative XDG values and
 use defaults. Personal policies and custom skills stay outside this checkout.
 
-Framework assets install to `$XDG_DATA_HOME/agents/framework`, defaulting
-to `~/.local/share/agents/framework`. There is no framework-path setting.
-Use scripting languages and the Python standard library for current tools;
-compiled-language migration and binary distribution are deferred.
-
-This file describes work on this project. `framework/AGENTS.md` contains
-the generic startup instructions installed into harness environments.
-Keep project-specific guidance out of those shared startup instructions.
+Executive is a standalone skill under `skills/executive/`. Its bundled
+scripts resolve built-in context from that directory. Use scripting
+languages and the Python standard library for current tools.
 
 ## Development workflow
 
-Work in the checkout. Installed commands and skill links use a separate
-deployed copy. Run relevant checks from the checkout root:
+Run the test suite from the checkout:
 
 ```sh
 python3 -B -m unittest discover -s tests -v
-bash -n install.sh
 ```
 
-Deploy changes with `./install.sh`; repeat installation updates owned
-framework assets while preserving personal configuration and state.
-Use `agents sync-skills --dry-run` to inspect discovery changes and
-`agents sync-skills` to apply them. Installation and sync follow applicable
-user policies and harness permissions.
+For a live smoke test, copy the whole Executive directory to an isolated
+harness profile. Keep repository guidance in this file.
 
 Memory and cleanup are currently design commitments. Human-created agents
 will resume from state; all delegated workers, including child orchestrators,
@@ -67,9 +57,9 @@ will be ephemeral and use cache. Do not claim these mechanisms are implemented.
 
 ## Project notes
 
-When working on a recurring problem, use `agents project-memory recall QUERY`
+When working on a recurring problem, use `skills/executive/scripts/project-memory recall QUERY`
 from the checkout to look for earlier findings. Verify any recalled claim
 against its source. Save reusable findings with
-`agents project-memory save NOTE --source REFERENCE`. Keep notes free of
+`skills/executive/scripts/project-memory save NOTE --source REFERENCE`. Keep notes free of
 secrets. These local notes persist across sessions and are scoped to the
 resolved Git checkout path.
