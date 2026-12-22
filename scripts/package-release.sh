@@ -23,27 +23,24 @@ if (( $# == 2 )); then
     version=${tag#v}
     package="agents-$version"
 else
-    version=$(git show "$commit:VERSION")
-    if [[ ! $version =~ ^${release_version}(-dev)?$ ]]; then
-        printf 'VERSION must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-dev.\n' >&2
+    base_version=$(git show "$commit:version.txt")
+    if [[ ! $base_version =~ ^${release_version}$ ]]; then
+        printf 'version.txt must contain MAJOR.MINOR.PATCH.\n' >&2
         exit 1
     fi
+    version="$base_version-dev"
     package="agents-$version-${commit:0:12}"
 fi
 
 archive="$package.tar.gz"
 mkdir -p -- "$output_dir"
-if [[ -n $tag ]]; then
-    staging_dir=$(mktemp -d)
-    trap 'rm -rf -- "$staging_dir"' EXIT
-    git archive --format=tar --prefix="$package/" "$commit" | tar -xf - -C "$staging_dir"
-    staged_version="$staging_dir/$package/VERSION"
-    rm -f -- "$staged_version"
-    printf '%s\n' "$version" > "$staged_version"
-    tar -czf "$output_dir/$archive" -C "$staging_dir" "$package"
-else
-    git archive --format=tar.gz --prefix="$package/" --output="$output_dir/$archive" "$commit"
-fi
+staging_dir=$(mktemp -d)
+trap 'rm -rf -- "$staging_dir"' EXIT
+git archive --format=tar --prefix="$package/" "$commit" | tar -xf - -C "$staging_dir"
+staged_version="$staging_dir/$package/VERSION"
+rm -f -- "$staged_version"
+printf '%s\n' "$version" > "$staged_version"
+tar -czf "$output_dir/$archive" -C "$staging_dir" "$package"
 (
     cd -- "$output_dir"
     shasum -a 256 "$archive" > SHA256SUMS

@@ -24,7 +24,7 @@ v0.2.0 shipped the evaluation framework. v0.3.0 added local project notes.
 - [Implementation plan](docs/implementation-plan.md): implementation gaps,
   work details, and unresolved decisions.
 - [Benchmarking](docs/benchmarking.md): evaluation boundaries, cases, and runs.
-- [To-do list](todo.md): release checklist and future work index.
+- [Roadmap](todo.md): open work.
 
 Keep enduring decisions in design documents and execution details in the
 plan and to-do list. Update canonical documents rather than duplicating

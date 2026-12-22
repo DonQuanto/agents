@@ -11,7 +11,7 @@ from pathlib import Path
 
 ASSETS = (
     "bin", "framework", "roles", "skills", "domains", "docs",
-    "README.md", "LICENSE", "VERSION", "todo.md",
+    "README.md", "LICENSE", "CHANGELOG.md", "todo.md",
 )
 LAUNCHER = "agents"
 EXECUTABLES = (LAUNCHER, "build-subagent-prompt", "project-memory")
@@ -88,6 +88,12 @@ def deploy(source, installed, receipt):
                 shutil.copy2(original, stage / name)
         for name in EXECUTABLES:
             (stage / "bin" / name).chmod(0o755)
+        version_file = source / "VERSION"
+        if version_file.is_file():
+            shutil.copy2(version_file, stage / "VERSION")
+        else:
+            base_version = (source / "version.txt").read_text(encoding="utf-8").strip()
+            (stage / "VERSION").write_text(f"{base_version}-dev\n", encoding="utf-8")
         (stage / INSTALL_RECEIPT).write_text(
             json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
         require_managed_installation(installed, receipt)
