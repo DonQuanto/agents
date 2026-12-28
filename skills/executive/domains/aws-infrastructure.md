@@ -5,9 +5,10 @@ target environment, ownership, trust boundaries, and operating constraints.
 
 ## Capabilities
 
-- Use aws for service and topology decisions. Use terraform when Terraform
-  or OpenTofu manages the infrastructure. Use architecture-review when
-  comparing layouts or migration paths.
+- Check available skills for AWS guidance when the task involves service
+  or topology decisions. Look for Terraform or OpenTofu guidance when
+  the task changes or evaluates configuration, state, or plans. Load
+  both kinds of guidance when the task spans both areas.
 - Start with repository configuration, deployment workflows, and existing
   decision records. Use AWS tools for live facts when access is available
   and the assignment permits it. Identify the target account and region

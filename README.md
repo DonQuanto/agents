@@ -14,6 +14,10 @@ tools, permissions, and worker launching.
 - `AGENTS.md`: project context and contributor workflow for agents.
 - `skills/executive/`: the standalone Executive skill, including its workflows,
   roles, domains, and scripts.
+- `skills/terraform-iac/`: Terraform and OpenTofu changes and plan review.
+- `skills/aws-architecture/`: AWS design, review, and troubleshooting.
+- `skills/go-development/`: Go implementation, design decisions, and review.
+- `skills/python-development/`: Python implementation, design decisions, and review.
 - `scripts/package-release.sh`: build and checksum release archives.
 - `version.txt`: the version tracked by Release Please.
 - `todo.md`: future work.
