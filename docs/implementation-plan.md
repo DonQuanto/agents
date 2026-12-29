@@ -14,14 +14,15 @@ the [README](../README.md#use-executive) for the skill setup.
 
 ## Memory integration
 
-Status: principles agreed; storage, context assembly, and lifecycle cleanup
-are not implemented. This remains future work beyond v0.1.0.
+Use these criteria to evaluate a harness's native memory and lifecycle
+behavior. The skill library can document supported behavior, pass context
+in worker briefs, and verify handoffs.
 
 The agreed lifecycle supports resumability only for human-created agents.
 All delegated sub-agents, including child orchestrators, are ephemeral.
 Their working notes use cache; human-created session memory uses state.
 
-Implementation must provide:
+Evaluate whether the harness provides:
 
 - Persistent session identity, memory storage, and recall for human-created
   agents under the XDG state directory.
@@ -35,12 +36,7 @@ Implementation must provide:
 - Verification of parent resume, fresh-worker retries, retained handoffs,
   cache loss, termination cleanup, and orphan detection.
 
-Resolve session and worker identifiers, liveness tracking, paths within
-state and cache, storage formats, and concurrent access. Project identity
-across repositories and worktrees and project termination remain open.
-Sub-agent resumability is excluded from this implementation scope.
-
-Evaluate native harness memory against these rules, including the
-backed-up Claude memory instructions. Native persistence must not silently
-introduce worker resumability or change framework retention rules. Align
-role and launch guidance with the lifecycle when implementing integration.
+Record how each harness identifies sessions, workers, and projects,
+including separate worktrees. Check which state survives a restart or
+termination. Use those results to document which workflows a skill can
+rely on and where a handoff needs explicit context.

@@ -20,6 +20,27 @@ Place Executive in a skill directory recognized by the harness. The skill
 resolves its bundled roles, domains, and scripts from its own directory.
 Keep user data in the XDG directories listed above.
 
+## Skill preferences
+
+A skill that supports personalization declares its optional preference file
+in `SKILL.md`. Name the file after the skill's frontmatter `name` and put it
+under `$XDG_CONFIG_HOME/agents/skill-preferences/`. For example,
+`go-development` reads `~/.config/agents/skill-preferences/go-development.md`
+when the default config root applies. Skills use their bundled defaults
+when the file is absent.
+
+Store cross-project choices here. Apply them where the current request
+and the project's conventions leave room. Keep project conventions with
+the project and one-off instructions in the current task.
+
+When a user explicitly states a standing preference, save it within the
+applicable write permissions. If repeated corrections suggest a preference,
+propose the exact wording and wait for confirmation. When saving, preserve
+unrelated entries and any conditions the user gave, and report the file
+updated.
+
+## Memory
+
 Keep durable global and project knowledge in data and resumable
 human-created agent context in state. Delegated sub-agents, including
 child orchestrators, use cache for disposable notes and cannot resume.
