@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/DonQuanto/agents/compare/v0.5.0...v0.6.0) (2026-12-29)
+
+
+### Features
+
+* learn standing skill preferences ([585c30b](https://github.com/DonQuanto/agents/commit/585c30b1ad84ecfc18c395b8996540f5a450123d))
+
 ## [0.5.0](https://github.com/DonQuanto/agents/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 
