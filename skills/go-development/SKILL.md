@@ -30,3 +30,19 @@ unset, empty, or relative. If the file is absent, use this skill's defaults.
 Apply preferences to decisions the task and project leave open, such as
 test library choices for new packages or how to group files. Follow the user's request and the project's established
 requirements. Preferences grant no additional permissions.
+
+### Learn preferences
+
+- When the user explicitly states a new or revised standing preference
+  for work with this skill across projects, save it to the preference
+  file above. Follow the harness's write permissions and approvals.
+- If repeated corrections suggest a preference, propose the exact
+  wording and wait for confirmation before saving it.
+- Keep task-specific directions and project conventions scoped to
+  their task or project. Accepting a result alone does not establish
+  a standing preference.
+
+When saving, preserve any conditions or exceptions the user gave.
+Read existing entries first. Update the matching entry if the user
+revised it, avoid duplicates, and preserve unrelated preferences.
+Tell the user what you saved and where.

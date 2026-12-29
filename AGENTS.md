@@ -2,10 +2,17 @@
 
 ## Purpose and scope
 
-This project supplies shared instructions and local tooling for Codex,
-Claude Code, and Pi. Harnesses own model execution, tools, permissions,
-and worker launching. The framework supplies roles, domain profiles,
-orchestration guidance and validated worker briefs.
+This project is a library of standalone skills for agent harnesses.
+Ship new capabilities as skills with their own instructions, references,
+and helper scripts. Executive is a skill for coordinating work and
+building worker briefs. This scope is a hard boundary.
+
+Harnesses own skill discovery, project instruction loading, model
+execution, permissions, and worker lifecycle. Projects own their local
+conventions and checks. Skills use the project guidance available in
+the current session. Executive includes applicable guidance in delegated
+briefs. Repository tooling supports authoring, testing, and releasing
+skills.
 
 Build a reusable context library with verified harness integrations. A
 standalone harness can consume the library. Software development is the
@@ -51,9 +58,8 @@ python3 -B -m unittest discover -s tests -v
 For a live smoke test, copy the whole Executive directory to an isolated
 harness profile. Keep repository guidance in this file.
 
-Memory and cleanup are currently design commitments. Human-created agents
-will resume from state; all delegated workers, including child orchestrators,
-will be ephemeral and use cache. Do not claim these mechanisms are implemented.
+The memory and cleanup principles describe what to evaluate in harness
+integrations. Session resume and worker cleanup belong to the harness.
 
 ## Project notes
 

@@ -5,9 +5,11 @@ roles, domain guidance, and local project memory. Software development is
 the first domain, and we use this repository to exercise the workflows.
 Personal policies and skills live in the user's XDG configuration directory.
 
-The framework provides reusable instructions and a validated worker
-prompt format. Each harness remains responsible for model execution,
-tools, permissions, and worker launching.
+The library ships standalone skills with the instructions and helpers
+they need. The harness loads skills and project instructions, runs the
+model, enforces permissions, and manages workers. Each project owns its
+conventions and checks. This repository maintains the skills, their
+benchmarks, and release tooling.
 
 ## Layout
 
@@ -44,6 +46,9 @@ and describe the task. The builder uses Python 3.9 or later.
 The skill reads its workflows, roles, domains, and scripts from its own
 directory. User policies and optional personal roles and domains can
 still live under `$XDG_CONFIG_HOME/agents`.
+
+For cross-project preferences and how skills learn them, see the
+[skill preference convention](docs/filesystem-layout.md#skill-preferences).
 
 ## Release artifacts
 
