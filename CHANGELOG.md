@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/DonQuanto/agents/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### Features
+
+* add a Bash development skill ([09ca1f5](https://github.com/DonQuanto/agents/commit/09ca1f533c4ec324dbda879aa79e7116ff9be11c))
+
 ## [0.6.0](https://github.com/DonQuanto/agents/compare/v0.5.0...v0.6.0) (2026-12-29)
 
 
