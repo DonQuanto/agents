@@ -20,6 +20,7 @@ benchmarks, and release tooling.
 - `skills/aws-architecture/`: AWS design, review, and troubleshooting.
 - `skills/go-development/`: Go implementation, design decisions, and review.
 - `skills/python-development/`: Python implementation, design decisions, and review.
+- `skills/bash-development/`: Bash scripting, portability, and review.
 - `scripts/package-release.sh`: build and checksum release archives.
 - `version.txt`: the version tracked by Release Please.
 - `todo.md`: future work.
